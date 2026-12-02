@@ -53,3 +53,39 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2a3a; col
 /* Final: la tarjeta abajo para que se vea el pollo. */
 .card[data-variant="ending"] { place-items: end center; background: linear-gradient(transparent 55%, rgba(10,16,24,.55)); }
 .card[data-variant="ending"] .card__box { margin-bottom: max(16px, env(safe-area-inset-bottom)); }
+
+/* ---- ui-guidelines (Xditor): cuerpo ≥ 20 px, título ≥ 28 px, HUD ≥ 24 px, fuente ≥ 13 px ---- */
+.hud { width: min(380px, 78vw); font-size: 16px; }
+.hud__stage b { font-size: 18px; }
+.hud__species { font-size: 14px; }
+.hud__label { font-size: 20px; }
+.hud__score, .hud__time { font-size: 24px; font-weight: 800; }
+.hud__lives { font-size: 24px; }
+.hud__stamina { font-size: 13px; }
+.card { background: rgba(10, 16, 24, .6); }
+.card__box { width: min(600px, 100%); background: rgba(14, 22, 34, .92); max-height: 96vh; overflow: auto; }
+.card__kicker { font-size: 14px; }
+.card__title { font-size: clamp(28px, 6vw, 42px); font-style: italic; }
+.card[data-variant="title"] .card__title, .card[data-variant="ending"] .card__title, .card[data-variant="dead"] .card__title { font-style: normal; }
+.card__chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 0; }
+.chip { font-size: 14px; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.12); }
+.chip--src { font-size: 13px; background: rgba(124,195,106,.18); }
+.card__text { font-size: clamp(20px, 3.4vw, 22px); line-height: 1.45; max-width: 46ch; margin-left: auto; margin-right: auto; }
+.card__extra { font-size: 16px; }
+.card__note { margin: 8px 0 0; font-size: 14px; opacity: .8; }
+.card__note:empty, .card__extra:empty, .card__chips:empty, .card__src:empty { display: none; }
+.card__src { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.card__btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.card__btn { margin-top: 0; min-height: 48px; min-width: 48px; font-size: 18px; }
+.card__btn--2 { background: transparent; color: var(--ink); border: 2px solid rgba(255,255,255,.4); }
+.card__btn.is-locked { opacity: .45; }
+.card__hint { font-size: 13px; }
+.card[data-variant="bridge"] { background: #000; }
+.card[data-variant="bridge"] .card__box { background: transparent; box-shadow: none; }
+.card[data-variant="bridge"] .card__text { font-size: clamp(22px, 4vw, 30px); }
+.card[data-variant="fanfare"] { background: radial-gradient(circle at 50% 40%, rgba(255,214,102,.45), rgba(10,16,24,.7) 70%); }
+.card[data-variant="reveal"] { background: #0b0f16; }
+.card[data-variant="reveal"] .card__text { font-size: clamp(28px, 6vw, 44px); font-weight: 800; }
+.card[data-variant="sources"] .card__text { font-size: 14px; text-align: left; max-width: none; white-space: pre-line; line-height: 1.4; }
+.card[data-variant="sources"] .card__box { text-align: left; }
+.opt { min-height: 36px; font-size: 13px; }

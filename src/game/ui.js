@@ -18,7 +18,7 @@ export function createUI(root) {
   opts.innerHTML = '<button type="button" class="opt opt--quality"></button><button type="button" class="opt opt--sound"></button>';
   const card = document.createElement('div');
   card.className = 'card is-hidden';
-  card.innerHTML = '<div class="card__box"><p class="card__kicker"></p><h1 class="card__title"></h1><h2 class="card__sub"></h2><p class="card__text"></p><p class="card__extra"></p><button type="button" class="card__btn"></button><p class="card__hint"></p></div>';
+  card.innerHTML = '<div class="card__box"><p class="card__kicker"></p><h1 class="card__title"></h1><div class="card__chips"></div><p class="card__text"></p><p class="card__extra"></p><p class="card__note"></p><div class="card__src"></div><div class="card__btns"><button type="button" class="card__btn card__btn--2"></button><button type="button" class="card__btn card__btn--1"></button></div><p class="card__hint"></p></div>';
   const banner = document.createElement('div');
   banner.className = 'banner is-hidden';
   root.append(hud, opts, card, banner);
@@ -26,37 +26,54 @@ export function createUI(root) {
   const $ = (el, sel) => el.querySelector(sel);
   let onClose = null;
   let openedAt = 0;
+  let lockMs = 350;
+  let onSecondary = null;
+  const btn1 = card.querySelector('.card__btn--1');
+  const btn2 = card.querySelector('.card__btn--2');
+  let lockTimer = 0;
   const close = (force = false) => {
-    if (card.classList.contains('is-hidden') || (force !== true && performance.now() - openedAt < 350)) return false;
+    if (card.classList.contains('is-hidden') || (force !== true && performance.now() - openedAt < lockMs)) return false;
     card.classList.add('is-hidden');
     const fn = onClose; onClose = null;
     fn?.();
     return true;
   };
-  card.addEventListener('click', () => close());
-  card.addEventListener('touchend', (e) => { e.preventDefault(); close(); }, { passive: false });
+  // tocar en cualquier parte sigue; el botón secundario (Fuentes) no cierra
+  card.addEventListener('click', (e) => { if (e.target.closest('.card__btn--2')) { e.stopPropagation(); onSecondary?.(); return; } close(); });
+  card.addEventListener('touchend', (e) => { if (e.target.closest('.card__btn--2')) return; e.preventDefault(); close(); }, { passive: false });
   let bannerTimer = 0;
 
   return {
     cardOpen: () => !card.classList.contains('is-hidden'),
     close,
-    showCard({ kicker = '', title = '', sub = '', text = '', extra = '', button = 'Continuar', variant = '' }, cb) {
+    showCard({ kicker = '', title = '', chips = [], text = '', extra = '', note = '', sources = [], button = 'Continuar', secondary = null, variant = '', lock = 350, hint = null }, cb) {
       $(card, '.card__kicker').textContent = kicker;
       $(card, '.card__title').textContent = title;
-      $(card, '.card__sub').textContent = sub;
+      const chipsEl = $(card, '.card__chips');
+      chipsEl.replaceChildren(...chips.filter(Boolean).map((c) => { const b = document.createElement('span'); b.className = 'chip'; b.textContent = c; return b; }));
       $(card, '.card__text').textContent = text;
       $(card, '.card__extra').innerHTML = esc(extra).replace(/\n/g, '<br>');
-      $(card, '.card__btn').textContent = button;
-      $(card, '.card__hint').textContent = matchMedia('(pointer: coarse)').matches ? 'Toca para seguir' : 'Enter o clic para seguir';
+      $(card, '.card__note').textContent = note;
+      const srcEl = $(card, '.card__src');
+      srcEl.replaceChildren(...sources.map((c) => { const b = document.createElement('span'); b.className = 'chip chip--src'; b.textContent = `Fuente: ${c}`; return b; }));
+      btn1.textContent = button;
+      btn2.textContent = secondary?.label || '';
+      btn2.classList.toggle('is-hidden', !secondary);
+      onSecondary = secondary?.onClick || null;
+      $(card, '.card__hint').textContent = hint ?? (matchMedia('(pointer: coarse)').matches ? 'Toca para seguir' : 'Enter o clic para seguir');
       card.dataset.variant = variant;
       card.classList.remove('is-hidden');
       openedAt = performance.now();
+      lockMs = lock;
+      btn1.classList.toggle('is-locked', lock > 1000);
+      clearTimeout(lockTimer);
+      if (lock > 1000) lockTimer = setTimeout(() => btn1.classList.remove('is-locked'), lock);
       onClose = cb;
     },
     showHud(v) { hud.classList.toggle('is-hidden', !v); },
-    setStage(stage) {
-      $(hud, '.hud__title').textContent = stage.title;
-      $(hud, '.hud__species').textContent = stage.species || '';
+    setStage(stage, n = 4) {
+      $(hud, '.hud__title').textContent = `${stage.title} de ${n} · ${stage.name}`;
+      $(hud, '.hud__species').textContent = stage.chips?.period || '';
     },
     update({ label, progress, lives, maxLives, score, time, energy }) {
       $(hud, '.hud__label').textContent = label;

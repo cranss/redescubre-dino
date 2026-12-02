@@ -1,16 +1,16 @@
 /**
- * Bucle del juego. Las etapas vienen de data/stages.json (máx. 4 + final):
- *   type 'forage' → come presas (puntos), arranca de depredadores; con
- *                   `evolveAt` puntos evolucionas a la siguiente etapa.
- *   type 'escape' → extinción: esquiva lo que cae durante `escape.seconds`.
- *   ending 'chicken' → fanfarria: te convertiste en pollo.
- * Agregar una etapa = agregar un objeto al JSON; no hay código por etapa.
- * Ganchos: STAGE_TYPES (nuevos tipos), window.__dino (pruebas / video).
+ * Bucle del juego. Todo sale de data/stages.json (4 etapas + final):
+ *   etapa forage  → come presas (puntos), esquiva amenazas; con `evolveAt` puntos evolucionas.
+ *   stage.escape  → tras la meta, fase de escape (asteroide K-Pg): cielo naranja, ceniza, impactos.
+ *   threats[].behavior: 'chase' | 'lurker' (golpea desde el agua) | 'swoop' (pica desde el aire).
+ *   ending        → fanfarria → silencio → gallina → dato real → créditos.
+ * Agregar una etapa = agregar un objeto al JSON. Ajustes de ciencia/redacción: data.settings.
+ * Ganchos: window.__dino (pruebas / video).
  */
 import * as THREE from 'three';
 import { buildArena } from './arena.js';
 import { createCreature, animateCreature } from './creatures.js';
-import { sfx } from '../engine/audio.js';
+import { sfx, music } from '../engine/audio.js';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
@@ -25,107 +25,208 @@ export function mulberry32(seed) {
 
 const BODY_R = 0.42; // radio de colisión por unidad de escala
 const EVOLVE_S = 1.6;
+const CARD_LOCK = 3000; // ui-guidelines: «Continuar» disponible tras 3 s
 
 export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, input, getPreset, opts = {} }) {
   const rand = mulberry32(opts.seed ?? 20261205);
   const stages = (data.stages || []).slice(0, 4);
+  const cfg = data.settings || {};
+  const relation = cfg.wording?.relation || 'Convivió con';
+  const asteroid = (cfg.kpgCause || 'asteroid') !== 'volcano';
   const S = {
-    mode: 'title', stageIndex: 0, stage: null, arena: null,
-    player: null, prey: [], preds: [], meteors: [], fx: [],
+    mode: 'title', phase: 'forage', stageIndex: 0, stage: null, arena: null,
+    player: null, prey: [], threats: [], meteors: [], marks: [], fx: [], ash: null,
     stagePoints: 0, score: 0, lives: 3, maxLives: 3, energy: 1, invuln: 0,
-    time: 0, t: 0, escapeLeft: 0, meteorClock: 0, evolveT: 0, shake: 0,
-    knock: new THREE.Vector3(), demo: !!opts.demo
+    time: 0, t: 0, escapeLeft: 0, meteorClock: 0, evolveT: 0, shake: 0, stepClock: 0, eats: 0, wait: 0, waitFn: null,
+    knock: new THREE.Vector3(), demo: !!opts.demo,
+    sky: { top: new THREE.Color(), hor: new THREE.Color(), toTop: new THREE.Color(), toHor: new THREE.Color(), k: 1, dur: 3 }
   };
   const world = new THREE.Group();
   scene.add(world);
   const axis = { x: 0, z: 0 };
+  const tmp = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const srcLabel = (ids = []) => ids.map((id) => data.sources?.[id]?.short).filter(Boolean);
 
   // ---------- creación ----------
   function actor(model, scale, extra = {}) {
     const c = createCreature(model, scale, { shadows: !!getPreset().shadows });
     world.add(c.root);
-    return { ...extra, c, mesh: c.root, scale, radius: BODY_R * scale, vel: new THREE.Vector3(), target: new THREE.Vector3(), phase: rand() * 6, dead: false, respawn: 0 };
+    return { ...extra, c, mesh: c.root, scale, radius: BODY_R * scale, vel: new THREE.Vector3(), target: new THREE.Vector3(), phase: rand() * 6, dead: false, respawn: 0, yaw: 0 };
   }
+  const minZ = () => S.arena?.minZ ?? -Infinity;
   const randomSpot = (out, minDistFromPlayer = 0) => {
     const R = S.arena.radius - 1.5;
-    for (let k = 0; k < 20; k++) {
+    for (let k = 0; k < 24; k++) {
       const r = Math.sqrt(rand()) * R; const t = rand() * Math.PI * 2;
       out.set(Math.cos(t) * r, 0, Math.sin(t) * r);
+      if (out.z < minZ() + 1) continue;
       if (!S.player || out.distanceTo(S.player.mesh.position) >= minDistFromPlayer) break;
     }
     return out;
   };
+  const colorOf = (hex, c) => c.set(hex);
 
   function clearWorld() {
     for (const o of [...world.children]) world.remove(o);
     S.arena?.dispose?.();
-    S.prey = []; S.preds = []; S.meteors = []; S.fx = [];
+    S.prey = []; S.threats = []; S.meteors = []; S.marks = []; S.fx = []; S.ash = null;
   }
 
-  function loadStage(i, { keepPlayerScale = false } = {}) {
+  function setSky(topHex, horHex, instant = true, dur = 3) {
+    const k = S.sky;
+    if (instant) { k.top.set(topHex); k.hor.set(horHex); k.k = 1; sky.set(k.top, k.hor); return; }
+    k.toTop.set(topHex); k.toHor.set(horHex); k.fromTop = k.top.clone(); k.fromHor = k.hor.clone(); k.k = 0; k.dur = dur;
+  }
+  function updateSky(dt) {
+    const k = S.sky;
+    if (k.k >= 1) return;
+    k.k = Math.min(1, k.k + dt / k.dur);
+    k.top.copy(k.fromTop).lerp(k.toTop, k.k); k.hor.copy(k.fromHor).lerp(k.toHor, k.k);
+    sky.set(k.top, k.hor);
+  }
+
+  function loadStage(i) {
     clearWorld();
     S.stageIndex = i;
     const st = S.stage = stages[i];
+    S.phase = 'forage';
     S.arena = buildArena(st, getPreset(), rand);
     world.add(S.arena.group);
-    sky.set(st.arena?.skyTop || '#6fb4e8', st.arena?.skyHorizon || '#f4dcb4');
-    const prevScale = S.player?.scale;
-    S.player = actor(st.model, keepPlayerScale && prevScale ? prevScale : st.scale, { isPlayer: true });
-    S.player.mesh.position.set(0, 0, 4);
-    S.player.mesh.rotation.y = 0;
+    setSky(st.arena?.skyTop || '#6fb4e8', st.arena?.skyHorizon || '#f4dcb4');
+    S.player = actor(st.model, st.scale, { isPlayer: true });
+    S.player.mesh.position.set(0, 0, Math.max(4, minZ() + 6));
     for (const p of st.prey || []) for (let k = 0; k < (p.count || 0); k++) {
       const a = actor(p, p.scale, { def: p });
       randomSpot(a.mesh.position, 4); a.target.copy(a.mesh.position);
       S.prey.push(a);
     }
-    for (const p of st.predators || []) for (let k = 0; k < (p.count || 0); k++) {
-      const a = actor(p, p.scale, { def: p });
-      randomSpot(a.mesh.position, 12); a.target.copy(a.mesh.position);
-      S.preds.push(a);
+    for (const p of st.threats || []) for (let k = 0; k < (p.count || 0); k++) {
+      const a = actor(p, p.scale, { def: p, state: 'idle', stT: 0, rest: 0, roarT: 0, alt: 0 });
+      if (p.behavior === 'lurker') {
+        a.mesh.position.set(0, -1.4, (S.arena.waterEdge ?? -8) - 3.2); a.noShadow = true;
+      } else if (p.behavior === 'swoop') {
+        a.mesh.position.set(8, 7, -6); a.state = 'circle'; a.stT = 2.5; a.noShadow = false; a.yShadow = true;
+      } else { randomSpot(a.mesh.position, 12); a.target.copy(a.mesh.position); }
+      S.threats.push(a);
     }
     S.stagePoints = 0;
     S.maxLives = S.lives = st.lives || 3;
     S.energy = 1; S.invuln = 0; S.knock.set(0, 0, 0);
-    S.escapeLeft = st.escape?.seconds || 0;
-    S.meteorClock = 0;
-    ui.setStage(st);
+    S.escapeLeft = 0; S.meteorClock = 0; S.eats = 0;
+    ui.setStage(st, stages.length);
     cam.setZoom(0.75 + st.scale * 0.45);
     cam.snap(S.player.mesh.position);
     lights.follow(S.player.mesh.position);
+    music.play(st.music || 'gameplay');
   }
 
-  // ---------- flujo de tarjetas ----------
+  // ---------- tarjetas ----------
+  function threatNames(st) { return (st.threats || []).map((t) => t.name).filter(Boolean); }
   function introCard(i) {
     const st = stages[i];
     S.mode = 'card';
     ui.showHud(false);
-    ui.showCard({
-      kicker: st.title, title: st.species, sub: st.era, text: st.intro,
-      extra: st.type === 'escape' ? `¡Aguanta ${st.escape?.seconds || 0} segundos!` : `Meta: ${st.evolveAt} puntos para evolucionar`,
-      button: '¡Vamos!', variant: st.type
+    const names = threatNames(st);
+    const goal = `Meta: ${st.evolveAt} presas${st.escape ? ' y sobrevivir al asteroide' : ''}.`;
+    const showCard = () => ui.showCard({
+      kicker: `${st.title} de ${stages.length}`, title: st.name, chips: [st.chips?.period, st.chips?.place], text: st.intro,
+      extra: `${names.length ? `${relation} ${names.join(' y ')}.\n` : ''}${goal}`,
+      note: [cfg.artNote, st.showLineageNote ? cfg.lineageNote : ''].filter(Boolean).join(' · '),
+      sources: srcLabel(st.sources), button: '¡Vamos!', variant: 'stage', lock: CARD_LOCK
     }, () => { S.mode = 'play'; ui.showHud(true); });
+    if (st.bridge) {
+      ui.showCard({ text: st.bridge, button: 'Continuar', variant: 'bridge', lock: 2000, hint: '' }, showCard);
+    } else showCard();
+  }
+
+  function sourcesCard(back) {
+    const lines = Object.values(data.sources || {}).map((s) => `• ${s.ref} ${s.doi ? `doi:${s.doi}` : s.url || ''}`).join('\n\n');
+    ui.showCard({ kicker: 'Fuentes', title: 'Referencias', text: lines, button: 'Volver', variant: 'sources', lock: 350, hint: '' }, back);
   }
 
   function titleCard() {
     const t = data.title || {};
     S.mode = 'card';
     ui.showHud(false);
-    ui.showCard({ kicker: t.subtitle, title: t.title, text: t.text, extra: 'Mover: WASD / flechas · Correr: Shift\nEn el celu: joystick + botón Correr', button: t.button || 'Jugar', variant: 'title' },
-      () => { S.time = 0; S.score = 0; loadStage(0); introCard(0); });
+    ui.showCard({
+      kicker: t.subtitle, title: t.title, text: t.text,
+      extra: 'Mover: WASD / flechas · Correr: Shift\nEn el celu: joystick + botón Correr',
+      note: cfg.lineageNote || '', button: t.button || 'Jugar',
+      secondary: { label: t.sourcesButton || 'Fuentes', onClick: () => sourcesCard(titleCard) },
+      variant: 'title', lock: 350
+    }, () => { S.time = 0; S.score = 0; loadStage(0); introCard(0); });
   }
 
+  // ---------- evolución / fases ----------
   function evolve() {
     S.mode = 'evolving';
     S.evolveT = 0;
     sfx.evolve();
-    ui.banner('¡Evolucionaste!', 1500);
+    ui.banner('¡Evolución!', 1500);
+  }
+
+  function reachedGoal() {
+    if (S.phase !== 'forage' || S.mode !== 'play') return;
+    if (S.stage.escape) startEscape(); else evolve();
+  }
+
+  function startEscape() {
+    const e = S.stage.escape;
+    S.mode = 'card';
+    ui.showHud(false);
+    sfx.rumble();
+    ui.showCard({
+      kicker: e.kicker, title: e.title, text: e.text,
+      extra: asteroid ? e.volcanoNote || '' : '', sources: srcLabel(e.sources), button: '¡Corre!', variant: 'escape', lock: CARD_LOCK
+    }, () => {
+      S.phase = 'escape';
+      S.escapeLeft = e.seconds || 10; S.meteorClock = 0;
+      for (const a of S.prey) { a.dead = true; a.mesh.visible = false; a.respawn = 1e9; }
+      setSky(e.skyTop || '#6a2c1e', e.skyHorizon || '#e98a46', false, 3);
+      S.arena.addVolcano?.({ prominent: !asteroid });
+      makeAsh();
+      music.play(e.music || 'escape');
+      S.mode = 'play'; ui.showHud(true);
+    });
+  }
+
+  function makeAsh() {
+    const n = getPreset().shadows ? 260 : 120;
+    const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (rand() - 0.5) * 30; pos[i * 3 + 1] = rand() * 14; pos[i * 3 + 2] = (rand() - 0.5) * 30; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ color: 0xd9cfc4, size: 0.14, transparent: true, opacity: 0.75, depthWrite: false, sizeAttenuation: true });
+    const pts = new THREE.Points(g, m);
+    pts.frustumCulled = false;
+    world.add(pts);
+    S.ash = { pts, pos, n };
+  }
+  function updateAsh(dt) {
+    if (!S.ash) return;
+    const { pts, pos, n } = S.ash;
+    const p = S.player.mesh.position;
+    for (let i = 0; i < n; i++) {
+      pos[i * 3 + 1] -= (1.2 + (i % 5) * 0.25) * dt;
+      pos[i * 3] += (0.5 + Math.sin(S.t + i) * 0.2) * dt;
+      if (pos[i * 3 + 1] < 0) { pos[i * 3 + 1] = 13 + rand(); pos[i * 3] = p.x + (rand() - 0.5) * 30; pos[i * 3 + 2] = p.z + (rand() - 0.5) * 30; }
+      if (pos[i * 3] - p.x > 15) pos[i * 3] -= 30;
+    }
+    pts.geometry.attributes.position.needsUpdate = true;
   }
 
   function nextStage() {
-    const i = S.stageIndex + 1;
-    if (i >= stages.length) return ending();
-    loadStage(i);
-    introCard(i);
+    const prev = stages[S.stageIndex];
+    const go = () => {
+      const i = S.stageIndex + 1;
+      if (i >= stages.length) return endingCheer();
+      loadStage(i);
+      introCard(i);
+    };
+    if (prev?.cameo?.enabled) {
+      S.mode = 'card'; ui.showHud(false);
+      ui.showCard({ kicker: prev.cameo.kicker, title: prev.cameo.title, text: prev.cameo.text, sources: srcLabel(prev.cameo.sources), button: 'Continuar', variant: 'cameo', lock: CARD_LOCK }, go);
+    } else go();
   }
 
   function hurt(from) {
@@ -139,39 +240,61 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     if (S.lives <= 0) {
       S.mode = 'card';
       ui.showHud(false);
-      const escape = S.stage.type === 'escape';
-      ui.showCard({ kicker: S.stage.title, title: escape ? '¡Uf, casi!' : '¡Te comieron!', text: 'Pasa en la naturaleza. Inténtalo de nuevo.', button: 'Reintentar', variant: 'dead' },
-        () => { loadStage(S.stageIndex); S.mode = 'play'; ui.showHud(true); });
+      ui.showCard({ kicker: S.stage.title, title: S.phase === 'escape' ? '¡Uf, casi!' : '¡Te atraparon!', text: 'Pasa en la naturaleza. Inténtalo de nuevo.', button: 'Reintentar', variant: 'dead', lock: 350 },
+        () => { const i = S.stageIndex; loadStage(i); S.mode = 'play'; ui.showHud(true); });
     } else ui.banner(`¡Auch! Te quedan ${S.lives}`, 900);
   }
 
-  function ending() {
+  // ---------- final: fanfarria → silencio → gallina → dato real → créditos ----------
+  function endingScene(model, scale) {
     clearWorld();
-    const e = data.ending || {};
     S.mode = 'ending';
-    S.arena = buildArena({ id: 'final', arena: { radius: 12, ground: '#8fb25c' } }, getPreset(), rand);
+    S.arena = buildArena({ id: 'final', arena: { theme: 'bamboo', radius: 12, ground: '#8fb25c', clearing: true } }, getPreset(), rand);
     world.add(S.arena.group);
-    sky.set('#7cc0f0', '#fde9c4');
-    S.player = actor(e.model || { shape: 'chicken', color: '#fbf6ec' }, 1.6, { isPlayer: true });
+    setSky('#7cc0f0', '#fde9c4');
+    S.player = actor(model, scale, { isPlayer: true });
     S.player.mesh.position.set(0, 0, 0);
-    spawnConfetti();
-    cam.setZoom(0.9);
+    cam.setZoom(0.85);
+    cam.snap(S.player.mesh.position);
     lights.follow(S.player.mesh.position);
-    sfx.fanfare();
+  }
+  function endingCheer() {
+    const e = data.ending || {};
+    endingScene(stages[stages.length - 1].model, 1.5);
     ui.showHud(false);
+    sfx.fanfare();
+    ui.showCard({ kicker: e.cheer?.kicker, text: e.cheer?.text, button: 'Continuar', variant: 'fanfare', lock: 1200 }, () => {
+      // 1 s de silencio total y zoom-out suave
+      ui.showHud(false); music.play(null);
+      S.wait = 1.0; S.waitFn = endingReveal;
+    });
+  }
+  function endingReveal() {
+    const e = data.ending || {};
+    const pos = S.player.mesh.position.clone();
+    world.remove(S.player.mesh);
+    S.player = actor(e.model || { shape: 'chicken', color: '#fbf7ee' }, 1.7, { isPlayer: true });
+    S.player.mesh.position.copy(pos);
+    spawnConfetti();
+    sfx.cluck();
+    ui.showCard({ text: e.reveal?.text, button: e.reveal?.button || 'Continuar', variant: 'reveal', lock: 1200 }, endingFact);
+  }
+  function endingFact() {
+    const e = data.ending || {};
+    ui.showCard({ kicker: e.fact?.kicker, text: e.fact?.text, sources: srcLabel(e.fact?.sources), button: 'Continuar', variant: 'fact', lock: CARD_LOCK }, endingCredits);
+  }
+  function endingCredits() {
+    const e = data.ending || {};
     const mm = Math.floor(S.time / 60); const ss = String(Math.floor(S.time % 60)).padStart(2, '0');
-    ui.showCard({ kicker: e.title, title: e.subtitle, text: e.text, extra: `Puntaje: ${S.score} · Tiempo: ${mm}:${ss}`, button: e.button || 'Jugar de nuevo', variant: 'ending' },
+    ui.showCard({ title: e.credits?.title, text: e.credits?.text, extra: `${e.credits?.extra || ''}\nPuntaje: ${S.score} · Tiempo: ${mm}:${ss}`, button: e.credits?.button || 'Jugar de nuevo', variant: 'ending', lock: 800 },
       () => { S.time = 0; S.score = 0; loadStage(0); introCard(0); });
   }
 
   function spawnConfetti() {
     const n = 160;
-    const geo = new THREE.PlaneGeometry(0.12, 0.2);
-    const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: false });
-    const m = new THREE.InstancedMesh(geo, mat, n);
+    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 0.2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), n);
     const cols = [0xf25c54, 0xf7b267, 0x70c1b3, 0x5e60ce, 0xffe066];
-    const parts = [];
-    const col = new THREE.Color();
+    const parts = []; const col = new THREE.Color();
     for (let i = 0; i < n; i++) {
       parts.push({ x: (rand() - 0.5) * 10, y: 4 + rand() * 8, z: (rand() - 0.5) * 10, v: 0.8 + rand() * 1.4, r: rand() * 6, s: 1 + rand() * 3 });
       m.setColorAt(i, col.setHex(cols[i % cols.length]));
@@ -181,7 +304,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.fx.push({ kind: 'confetti', m, parts, d: new THREE.Object3D() });
   }
 
-  // ---------- meteoritos (etapa escape) ----------
+  // ---------- meteoritos (fase de escape) ----------
   const warnGeo = new THREE.RingGeometry(0.75, 1, 28).rotateX(-Math.PI / 2);
   const rockGeo = new THREE.IcosahedronGeometry(0.6, 0);
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x3a2a24, emissive: 0xff5a1a, emissiveIntensity: 0.9, roughness: 1, flatShading: true });
@@ -189,41 +312,41 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const e = S.stage.escape || {};
     const p = S.player.mesh.position;
     const pos = new THREE.Vector3(p.x + (rand() - 0.5) * 9, 0, p.z + (rand() - 0.5) * 9);
-    const lim = S.arena.radius - 1;
-    if (pos.length() > lim) pos.setLength(lim);
+    if (pos.length() > S.arena.radius - 1) pos.setLength(S.arena.radius - 1);
+    pos.z = Math.max(pos.z, minZ() + 1.5);
     const r = e.meteorRadius || 1.5;
     const warn = new THREE.Mesh(warnGeo, new THREE.MeshBasicMaterial({ color: 0xff3b1f, transparent: true, opacity: 0.8, depthWrite: false }));
-    warn.scale.setScalar(r); warn.position.copy(pos).setY(0.04);
+    warn.scale.setScalar(r); warn.position.copy(pos).setY(0.07);
     const rock = new THREE.Mesh(rockGeo, rockMat);
-    rock.castShadow = !!getPreset().shadows;
-    rock.scale.setScalar(r * 0.8);
+    rock.castShadow = !!getPreset().shadows; rock.scale.setScalar(r * 0.8);
     world.add(warn, rock);
     S.meteors.push({ pos, r, t: 0, warnT: e.warn || 1, warn, rock });
   }
 
   // ---------- update ----------
-  const tmp = new THREE.Vector3();
-  const dir = new THREE.Vector3();
+  const hazards = () => [...S.meteors.map((m) => ({ pos: m.pos, r: m.r })), ...S.marks.map((m) => ({ pos: m.pos, r: m.r }))];
 
   function steerDemo() {
     const p = S.player.mesh.position;
     let best = null; let bd = Infinity;
     for (const a of S.prey) { if (a.dead) continue; const d = a.mesh.position.distanceToSquared(p); if (d < bd) { bd = d; best = a; } }
     dir.set(0, 0, 0);
-    if (best) dir.subVectors(best.mesh.position, p).setY(0).normalize();
-    for (const q of S.preds) {
+    if (S.phase === 'forage' && best) dir.subVectors(best.mesh.position, p).setY(0).normalize();
+    for (const q of S.threats) {
+      if (q.def.behavior === 'lurker') continue;
       const d = q.mesh.position.distanceTo(p);
-      if (d < 6) dir.add(tmp.subVectors(p, q.mesh.position).setY(0).normalize().multiplyScalar(2.2 * (6 - d) / 6));
+      if (d < 6.5) dir.add(tmp.subVectors(p, q.mesh.position).setY(0).normalize().multiplyScalar(2.4 * (6.5 - d) / 6.5));
     }
-    for (const m of S.meteors) {
-      const d = m.pos.distanceTo(p);
-      if (d < m.r + 1.2) dir.add(tmp.subVectors(p, m.pos).setY(0).normalize().multiplyScalar(2));
+    for (const h of hazards()) {
+      const d = h.pos.distanceTo(p);
+      if (d < h.r + 1.6) dir.add(tmp.subVectors(p, h.pos).setY(0).normalize().multiplyScalar(2.2));
     }
-    if (S.stage.type === 'escape' && !S.meteors.length) dir.set(Math.sin(S.t * 0.7), 0, Math.cos(S.t * 0.9));
+    if (S.arena.waterEdge != null && p.z < S.arena.minZ + 4.5) dir.z += 1.6;
+    if (S.phase === 'escape' && !hazards().length) dir.set(Math.sin(S.t * 0.7), 0, Math.cos(S.t * 0.9));
     if (p.length() > S.arena.radius - 3) dir.add(tmp.copy(p).negate().normalize());
     const l = Math.hypot(dir.x, dir.z) || 1;
     axis.x = dir.x / l; axis.z = dir.z / l;
-    return S.preds.some((q) => q.mesh.position.distanceTo(p) < 5) || S.meteors.length > 0;
+    return S.threats.some((q) => q.mesh.position.distanceTo(p) < 5) || hazards().length > 0;
   }
 
   function movePlayer(dt) {
@@ -239,24 +362,28 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.knock.multiplyScalar(Math.exp(-6 * dt));
     const lim = S.arena.radius - pl.radius;
     if (pl.mesh.position.length() > lim) pl.mesh.position.setLength(lim);
+    if (pl.mesh.position.z < minZ()) pl.mesh.position.z = minZ();
+    let turn = 0;
     if (moving) {
       const yaw = Math.atan2(-axis.x, -axis.z);
       let d = yaw - pl.mesh.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       pl.mesh.rotation.y += d * Math.min(1, 12 * dt);
+      turn = Math.max(-1, Math.min(1, d));
+      S.stepClock -= dt;
+      if (S.stepClock <= 0) { sfx.step(0.6); S.stepClock = run ? 0.17 : 0.28; }
     }
-    animateCreature(pl.c, S.t, Math.hypot(pl.vel.x, pl.vel.z) / (S.stage.runSpeed || 6), 0);
+    animateCreature(pl.c, S.t, Math.hypot(pl.vel.x, pl.vel.z) / (S.stage.runSpeed || 6), 0, turn);
     pl.mesh.visible = S.invuln <= 0 || Math.floor(S.invuln * 12) % 2 === 0;
   }
 
-  function wander(a, dt, speed, R) {
-    if (a.mesh.position.distanceToSquared(a.target) < 0.6 || rand() < dt * 0.2) randomSpot(a.target);
+  function wander(a) {
+    if (a.mesh.position.distanceToSquared(a.target) < 0.6 || rand() < 0.003) randomSpot(a.target);
     dir.subVectors(a.target, a.mesh.position).setY(0);
     const l = dir.length();
     if (l > 0.01) dir.multiplyScalar(1 / l);
     return dir;
   }
-
   function face(a, d, dt) {
     if (!d.x && !d.z) return;
     const yaw = Math.atan2(-d.x, -d.z);
@@ -273,42 +400,126 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         continue;
       }
       const d = a.mesh.position.distanceTo(pp);
-      let sp = a.def.speed * 0.6;
-      let v;
-      if (d < 2.4 + S.player.scale) { v = dir.subVectors(a.mesh.position, pp).setY(0).normalize(); sp = a.def.speed * 0.85; } else v = wander(a, dt);
-      a.mesh.position.addScaledVector(v, sp * dt);
-      const lim = S.arena.radius - a.radius;
-      if (a.mesh.position.length() > lim) { a.mesh.position.setLength(lim); randomSpot(a.target); }
-      face(a, v, dt);
-      animateCreature(a.c, S.t, sp / 3, a.phase);
-      if (S.mode === 'play' && d < (a.radius + S.player.radius) * 0.95) {
+      if (a.def.speed > 0) {
+        let sp = a.def.speed * 0.6; let v;
+        if (d < 2.4 + S.player.scale) { v = dir.subVectors(a.mesh.position, pp).setY(0).normalize(); sp = a.def.speed * 0.85; } else v = wander(a);
+        a.mesh.position.addScaledVector(v, sp * dt);
+        const lim = S.arena.radius - a.radius;
+        if (a.mesh.position.length() > lim) { a.mesh.position.setLength(lim); randomSpot(a.target); }
+        if (a.mesh.position.z < minZ() + 0.5) { a.mesh.position.z = minZ() + 0.5; randomSpot(a.target); }
+        face(a, v, dt);
+        animateCreature(a.c, S.t, sp / 3, a.phase);
+      } else animateCreature(a.c, S.t, 0, a.phase);
+      if (S.mode === 'play' && S.phase === 'forage' && d < (a.radius + S.player.radius) * 0.95) {
         a.dead = true; a.mesh.visible = false; a.respawn = 1.8;
         S.stagePoints += a.def.points || 1; S.score += (a.def.points || 1) * 10;
-        sfx.eat();
-        if (S.stage.type === 'forage' && S.stagePoints >= S.stage.evolveAt) evolve();
+        sfx.eat(); S.eats += 1;
+        if (S.stageIndex === stages.length - 1 && S.eats % 3 === 0) sfx.cluck();
+        if (S.stagePoints >= S.stage.evolveAt) reachedGoal();
       }
     }
   }
 
-  function updatePreds(dt) {
+  const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
+  function addMark(pos, r, color) {
+    const m = new THREE.Mesh(warnGeo, ringMat()); m.material.color.set(color);
+    // forma + patrón: anillo y cruz (no solo color)
+    const cross = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 1.7).rotateX(-Math.PI / 2), m.material);
+    const cross2 = cross.clone(); cross2.rotation.y = Math.PI / 2;
+    m.add(cross, cross2);
+    m.scale.setScalar(r); m.position.copy(pos).setY(0.08);
+    world.add(m);
+    const mk = { pos: pos.clone(), r, mesh: m };
+    S.marks.push(mk);
+    return mk;
+  }
+  const dropMark = (mk) => { world.remove(mk.mesh); mk.mesh.material.dispose(); const i = S.marks.indexOf(mk); if (i >= 0) S.marks.splice(i, 1); };
+  const roar = (a) => { if (S.t - a.roarT > 5) { a.roarT = S.t; if (a.def.roar === 'roar_big') sfx.roarBig(); else sfx.roarSmall(); } };
+
+  function updateThreats(dt) {
     const pp = S.player.mesh.position;
-    for (const a of S.preds) {
+    for (const a of S.threats) {
+      const beh = a.def.behavior || 'chase';
       const d = a.mesh.position.distanceTo(pp);
+      a.stT -= dt;
+      if (beh === 'lurker') {
+        const edge = S.arena.waterEdge ?? -8;
+        const strip = pp.z < edge + 5;
+        if (a.state === 'idle') {
+          a.mesh.position.x += (pp.x - a.mesh.position.x) * Math.min(1, 1.6 * dt);
+          a.mesh.position.y += (-1.3 - a.mesh.position.y) * Math.min(1, 4 * dt);
+          a.mesh.position.z = edge - 3.2;
+          a.alt = strip && S.mode === 'play' ? a.alt + dt : Math.max(0, a.alt - dt);
+          if (a.alt > 0.6 && !a.rest) { a.state = 'telegraph'; a.stT = 1.0; a.markPos = new THREE.Vector3(pp.x, 0, edge + 2.2); a.mk = addMark(a.markPos, 2.4, 0xff4b2b); roar(a); }
+          a.rest = Math.max(0, (a.rest || 0) - dt);
+        } else if (a.state === 'telegraph') {
+          a.mesh.position.x += (a.markPos.x - a.mesh.position.x) * Math.min(1, 6 * dt);
+          a.mk.mesh.material.opacity = 0.4 + 0.45 * Math.abs(Math.sin(S.t * 12));
+          if (a.stT <= 0) { a.state = 'strike'; a.stT = 0.5; }
+        } else if (a.state === 'strike') {
+          const k = 1 - Math.max(0, a.stT) / 0.5;
+          a.mesh.position.y = -1.3 + 1.3 * Math.sin(Math.min(1, k * 1.2) * Math.PI * 0.5);
+          a.mesh.position.z = edge - 3.2 + 4.4 * Math.min(1, k * 1.5);
+          if (S.mode === 'play' && pp.distanceTo(a.markPos) < a.mk.r + S.player.radius * 0.6 && k > 0.35) hurt(a.mesh.position);
+          if (a.stT <= 0) { a.state = 'retreat'; a.stT = 1.2; dropMark(a.mk); a.mk = null; }
+        } else if (a.state === 'retreat') {
+          a.mesh.position.y += (-1.3 - a.mesh.position.y) * Math.min(1, 3 * dt);
+          a.mesh.position.z += ((edge - 3.2) - a.mesh.position.z) * Math.min(1, 3 * dt);
+          if (a.stT <= 0) { a.state = 'idle'; a.alt = 0; a.rest = 1.5; }
+        }
+        a.mesh.rotation.y = 0;
+        animateCreature(a.c, S.t, 0.35, a.phase);
+        continue;
+      }
+      if (beh === 'swoop') {
+        const alt = 7;
+        if (a.state === 'circle') {
+          const ang = S.t * 0.7 + a.phase;
+          const tx = pp.x + Math.cos(ang) * 9; const tz = pp.z + Math.sin(ang) * 9;
+          a.mesh.position.x += (tx - a.mesh.position.x) * Math.min(1, 2.5 * dt);
+          a.mesh.position.z += (tz - a.mesh.position.z) * Math.min(1, 2.5 * dt);
+          a.mesh.position.y += (alt - a.mesh.position.y) * Math.min(1, 3 * dt);
+          face(a, tmp.set(-Math.sin(ang), 0, Math.cos(ang)), dt);
+          if (a.stT <= 0 && S.mode === 'play') { a.state = 'mark'; a.stT = 1.2; a.markPos = pp.clone().setY(0); a.mk = addMark(a.markPos, 1.5, 0xff4b2b); roar(a); }
+        } else if (a.state === 'mark') {
+          if (a.stT > 0.5) a.markPos.lerp(tmp.copy(pp).setY(0), Math.min(1, 5 * dt));
+          a.mk.pos.copy(a.markPos); a.mk.mesh.position.set(a.markPos.x, 0.08, a.markPos.z);
+          a.mk.mesh.material.opacity = 0.4 + 0.45 * Math.abs(Math.sin(S.t * 12));
+          a.mesh.position.x += (a.markPos.x - a.mesh.position.x) * Math.min(1, 3 * dt);
+          a.mesh.position.z += (a.markPos.z + 4 - a.mesh.position.z) * Math.min(1, 3 * dt);
+          face(a, tmp.subVectors(a.markPos, a.mesh.position).setY(0), dt);
+          if (a.stT <= 0) { a.state = 'dive'; a.stT = 0.55; a.diveFrom = a.mesh.position.clone(); }
+        } else if (a.state === 'dive') {
+          const k = 1 - Math.max(0, a.stT) / 0.55;
+          a.mesh.position.lerpVectors(a.diveFrom, tmp.set(a.markPos.x, 0.2, a.markPos.z), k);
+          if (a.stT <= 0) {
+            if (S.mode === 'play' && pp.distanceTo(a.markPos) < a.mk.r + S.player.radius * 0.5) hurt(a.mesh.position);
+            dropMark(a.mk); a.mk = null; a.state = 'climb'; a.stT = 1.2;
+          }
+        } else if (a.state === 'climb') {
+          a.mesh.position.y += (alt - a.mesh.position.y) * Math.min(1, 3 * dt);
+          if (a.stT <= 0) { a.state = 'circle'; a.stT = 2.4; }
+        }
+        animateCreature(a.c, S.t, 0.6, a.phase);
+        continue;
+      }
+      // chase
       let v; let sp;
       a.rest = Math.max(0, (a.rest || 0) - dt);
-      if (d < (a.def.aggro || 8) && S.mode === 'play' && !a.rest) { v = dir.subVectors(pp, a.mesh.position).setY(0).normalize(); sp = a.def.speed; } else { v = wander(a, dt); sp = a.def.speed * 0.4; }
+      if (d < (a.def.aggro || 8) && S.mode === 'play' && !a.rest) { v = dir.subVectors(pp, a.mesh.position).setY(0).normalize(); sp = a.def.speed; roar(a); } else { v = wander(a); sp = a.def.speed * 0.4; }
       a.mesh.position.addScaledVector(v, sp * dt);
       const lim = S.arena.radius - a.radius;
       if (a.mesh.position.length() > lim) a.mesh.position.setLength(lim);
+      if (a.mesh.position.z < minZ() + 0.5) a.mesh.position.z = minZ() + 0.5;
       face(a, v, dt);
       animateCreature(a.c, S.t, sp / 4, a.phase);
-      // tras morder, el depredador descansa un rato (no persigue)
       if (d < (a.radius + S.player.radius) * 0.85 && S.invuln <= 0 && S.mode === 'play') { hurt(a.mesh.position); a.rest = 2.2; }
     }
-    // separación simple entre depredadores
-    for (let i = 0; i < S.preds.length; i++) for (let j = i + 1; j < S.preds.length; j++) {
-      const A = S.preds[i].mesh.position; const B = S.preds[j].mesh.position;
-      const min = S.preds[i].radius + S.preds[j].radius;
+    // separación simple entre amenazas terrestres
+    const ground = S.threats.filter((q) => (q.def.behavior || 'chase') === 'chase');
+    for (let i = 0; i < ground.length; i++) for (let j = i + 1; j < ground.length; j++) {
+      const A = ground[i].mesh.position; const B = ground[j].mesh.position;
+      const min = ground[i].radius + ground[j].radius;
       tmp.subVectors(A, B).setY(0); const l = tmp.length();
       if (l > 0 && l < min) { tmp.multiplyScalar((min - l) / (2 * l)); A.add(tmp); B.sub(tmp); }
     }
@@ -318,7 +529,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const e = S.stage.escape || {};
     S.escapeLeft -= dt;
     S.meteorClock += dt;
-    if (S.meteorClock >= (e.meteorEvery || 0.6)) { S.meteorClock = 0; spawnMeteor(); }
+    if (S.escapeLeft > 1.2 && S.meteorClock >= (e.meteorEvery || 0.6)) { S.meteorClock = 0; spawnMeteor(); }
     for (let i = S.meteors.length - 1; i >= 0; i--) {
       const m = S.meteors[i];
       m.t += dt;
@@ -326,9 +537,9 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       m.rock.position.set(m.pos.x + (1 - k) * 6, (1 - k) * 22, m.pos.z - (1 - k) * 10);
       m.warn.material.opacity = 0.35 + 0.5 * Math.abs(Math.sin(m.t * 10));
       if (k >= 1) {
-        if (S.player.mesh.position.distanceTo(m.pos) < m.r + S.player.radius * 0.6) hurt(m.pos);
+        if (S.mode === 'play' && S.player.mesh.position.distanceTo(m.pos) < m.r + S.player.radius * 0.6) hurt(m.pos);
         S.shake = Math.max(S.shake, 0.15);
-        sfx.rumble();
+        sfx.lavaBurst();
         world.remove(m.warn, m.rock);
         m.warn.material.dispose();
         S.meteors.splice(i, 1);
@@ -356,14 +567,18 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   function update(dt) {
     S.t += dt;
+    updateSky(dt);
+    S.arena?.update?.(S.t, dt);
     if (S.mode === 'title' || !S.player) return;
+    if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { const f = S.waitFn; S.waitFn = null; f?.(); } }
     if (S.mode === 'play') {
       S.time += dt;
       S.invuln = Math.max(0, S.invuln - dt);
       movePlayer(dt);
-      if (S.stage.type === 'escape') updateEscape(dt);
+      if (S.phase === 'escape') updateEscape(dt);
     }
-    if (S.mode === 'play' || S.mode === 'card' || S.mode === 'evolving') { updatePrey(dt); updatePreds(dt); }
+    if (S.mode === 'play' || S.mode === 'card' || S.mode === 'evolving') { updatePrey(dt); updateThreats(dt); }
+    if (S.phase === 'escape') updateAsh(dt);
     if (S.mode === 'evolving') {
       S.evolveT += dt;
       const next = stages[S.stageIndex + 1];
@@ -373,7 +588,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       S.player.mesh.scale.setScalar(s * (1 + 0.08 * Math.sin(S.evolveT * 30) * (1 - k)));
       S.player.mesh.rotation.y += dt * 9 * (1 - k * 0.6);
       S.player.mesh.visible = true;
-      if (S.evolveT >= EVOLVE_S + 0.25) nextStage();
+      if (S.evolveT >= EVOLVE_S + 0.25) { S.mode = 'card'; nextStage(); }
     }
     if (S.mode === 'ending') {
       S.player.mesh.rotation.y += dt * 0.8;
@@ -383,14 +598,14 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     // cámara + sombras
     const p = S.player.mesh.position;
     cam.update(p, dt);
-    if (S.shake > 0) { S.shake = Math.max(0, S.shake - dt); camera.position.x += (rand() - 0.5) * S.shake; camera.position.y += (rand() - 0.5) * S.shake; }
+    if (S.shake > 0 && !cfg.reduceMotion) { S.shake = Math.max(0, S.shake - dt); camera.position.x += (rand() - 0.5) * S.shake; camera.position.y += (rand() - 0.5) * S.shake; }
     lights.follow(p);
-    if (blob && getPreset().blobShadows) blob.update([S.player, ...S.prey, ...S.preds]); else blob?.update([]);
+    if (blob && getPreset().blobShadows) blob.update([S.player, ...S.prey, ...S.threats.filter((q) => !q.noShadow)]); else blob?.update([]);
     if (S.mode === 'play' || S.mode === 'evolving') {
-      const escape = S.stage.type === 'escape';
+      const esc = S.phase === 'escape';
       ui.update({
-        label: escape ? `¡Aguanta! ${Math.max(0, Math.ceil(S.escapeLeft))} s` : `Puntos ${S.stagePoints} / ${S.stage.evolveAt}`,
-        progress: escape ? 1 - S.escapeLeft / (S.stage.escape?.seconds || 1) : S.stagePoints / S.stage.evolveAt,
+        label: esc ? `${S.stage.escape?.label || '¡Aguanta! '}${Math.max(0, Math.ceil(S.escapeLeft))} s` : `Presas ${S.stagePoints} / ${S.stage.evolveAt}`,
+        progress: esc ? 1 - S.escapeLeft / (S.stage.escape?.seconds || 1) : S.stagePoints / S.stage.evolveAt,
         lives: S.lives, maxLives: S.maxLives, score: S.score, time: S.time, energy: S.energy
       });
     }
@@ -398,20 +613,21 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   input.onConfirm(() => ui.close());
 
-  /** Gancho de pruebas / video. */
   const api = {
     state: S,
     start() { titleCard(); },
-    skipToStage(i) { ui.close(); S.score = 0; loadStage(Math.max(0, Math.min(stages.length - 1, i))); S.mode = 'play'; ui.showHud(true); },
+    skipToStage(i) { ui.close(true); S.score = 0; loadStage(Math.max(0, Math.min(stages.length - 1, i))); S.mode = 'play'; ui.showHud(true); },
     showIntro(i) { loadStage(i); introCard(i); },
-    addPoints(n) { S.stagePoints += n; if (S.stage?.type === 'forage' && S.stagePoints >= S.stage.evolveAt && S.mode === 'play') evolve(); },
-    forceEvolve() { if (S.stage) { S.stagePoints = S.stage.evolveAt; evolve(); } },
-    ending() { ending(); },
+    addPoints(n) { S.stagePoints += n; if (S.stagePoints >= S.stage.evolveAt) reachedGoal(); },
+    forceEvolve() { if (S.stage) { S.stagePoints = S.stage.evolveAt; reachedGoal(); } },
+    forceEscape() { if (S.stage?.escape && S.mode === 'play') startEscape(); },
+    ending() { endingCheer(); },
+    sources() { sourcesCard(titleCard); },
     setDemo(v) { S.demo = !!v; },
-    /** Simula sin dibujar (pruebas de ritmo): avanza `seconds` a 30 Hz, cierra tarjetas y anota tiempos por etapa. */
+    /** Simula sin dibujar (pruebas de ritmo): avanza `seconds` a 30 Hz, cierra tarjetas y anota tiempos. */
     simulate(seconds, log = []) {
       for (let k = 0; k < seconds * 30; k++) {
-        if (ui.cardOpen()) { log.push({ at: +S.time.toFixed(1), mode: S.mode, stage: S.stageIndex, lives: S.lives }); ui.close(true); }
+        if (ui.cardOpen()) { log.push({ at: +S.time.toFixed(1), mode: S.mode, stage: S.stageIndex, phase: S.phase, lives: S.lives }); ui.close(true); }
         update(1 / 30);
       }
       return log;

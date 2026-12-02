@@ -1,18 +1,17 @@
-# Las aves son los últimos dinosaurios
+# Dino-Gallina: del Triásico al corral
 
-Juego de navegador para **Chile Re-Descubre** (Congreso Futuro).
+Juego de navegador para **Chile Re-Descubre** (Congreso Futuro). Tema: *las aves son los últimos dinosaurios*.
 
-Controlas un dinosaurio a través de **4 etapas evolutivas**. Antes de cada
-etapa aparece una tarjeta informativa. En cada etapa comes bichos más chicos
-para sumar puntos, corres y arrancas de los depredadores más grandes. Con
-suficientes puntos evolucionas a la siguiente forma. La última etapa es la
-extinción: hay que esquivar lo que cae hasta que pase. Y al final... te
-conviertes en pollo. 🐔
+Recorres **4 etapas** de tu linaje, con una tarjeta de datos antes de cada una:
 
-Una partida completa dura alrededor de 1 minuto.
+1. **Eodromaeus** · Triásico, Ischigualasto (amenazas: *Herrerasaurus*, *Saurosuchus*).
+2. **Archaeopteryx** · Jurásico tardío, Solnhofen (convivió con *Juravenator* y *Compsognathus*). Tarjeta extra con *Chilesaurus*, el tesoro chileno.
+3. **Asteriornis** («wonderchicken») · Cretácico final, costa. El *Mosasaurus* ataca desde el agua y después cae **el asteroide**: hay que esquivar el impacto.
+4. **Gallus gallus** (gallo selvático) · Holoceno, bosque de bambú (amenaza: águila serpentera).
 
-> Los textos y especies son **provisorios** hasta tener la lista revisada
-> científicamente (`data/stages.json`).
+Y al final... te conviertes en **gallina**. 🐔 (con un dato real del Laboratorio de Ontogenia y Filogenia, U. de Chile).
+
+Una partida completa dura alrededor de 1 minuto. Los textos y fuentes vienen de la investigación revisada y están en `data/stages.json` (pantalla **Fuentes** dentro del juego).
 
 ## Cómo se juega
 
@@ -25,7 +24,8 @@ Una partida completa dura alrededor de 1 minuto.
 - Cómete los bichos más chicos para sumar puntos.
 - Si un depredador te alcanza, pierdes una vida (♥) y un punto.
 - Llega a la meta de puntos para evolucionar.
-- En la extinción, esquiva los círculos rojos y aguanta hasta que se acabe el tiempo.
+- En la etapa 3, no te acerques al agua (el Mosasaurus golpea donde ves el aro). Cuando cae el asteroide, esquiva los círculos naranjos hasta que pase.
+- En la etapa 4 el águila avisa con una marca antes de lanzarse en picada.
 
 Arriba a la derecha puedes cambiar la **calidad** (Alta / Baja) y el **sonido**.
 
@@ -47,7 +47,8 @@ También sirve `npx serve .` o cualquier hosting estático.
 
 - `?quality=low` o `?quality=high`: fija la calidad. Por defecto es Alta, y baja sola si el FPS no da.
 - `?demo=1&cards=auto`: piloto automático y tarjetas que se cierran solas, para grabar el video.
-- `?stage=2`: parte directo en la etapa 2 (1 a 4).
+- `?stage=2`: abre la tarjeta de la etapa 2 (1 a 4). `?skip=3` juega directo la etapa 3.
+- `?shot=escape|coast|ending|sources`: escenas fijas para capturas.
 
 ## Estructura
 
@@ -56,20 +57,47 @@ index.html            entrada (importmap → vendor/three.module.js)
 css/style.css         UI (tarjetas, HUD, controles táctiles)
 data/stages.json      etapas: especie, escala, velocidad, presas, depredadores, textos
 src/main.js           arranque, calidad, bucle
-src/engine/           renderer, cámara, entrada (teclado + táctil), audio, sombras
+src/engine/           renderer, cámara, entrada (teclado + táctil), audio (Safari: mp3 de respaldo), sombras
 src/game/             juego (etapas por datos), arena, bichos, UI
-vendor/               three.js r156 (MIT) + GLTFLoader
-models/               modelos GLB (Tripo3D), cuando estén
+vendor/               three.js r156 (MIT) + GLTFLoader + decoder meshopt (MIT)
+models/               modelos GLB (Tripo3D), optimizados
+audio/                música y efectos originales (ogg + mp3)
+tools/                optimize-models.mjs (gltf-transform)
 ```
 
 Las etapas se definen solo con datos. Para agregar o cambiar una, edita
 `data/stages.json`. Cada modelo acepta `"glb": "models/archivo.glb"`, y si no
-lo tiene usa una figura simple de respaldo.
+lo tiene (o falla al cargar) usa una figura simple de respaldo. El modelo se
+normaliza solo al cargar (tamaño `fit`, pies en el suelo, mirando al frente) y se anima
+con rebote, bamboleo e inclinación.
+
+### Modelos 3D
+
+Pon los GLB descargados en una carpeta (`models-src/<id>.glb`) y:
+
+```bash
+cd tools && npm install
+node optimize-models.mjs --src ../ruta/de/glb      # reduce triángulos y texturas, comprime y cablea stages.json
+```
+
+Los GLB juntos deben pesar menos de ~60 MB; el script lo informa.
+
+### Ajustes de redacción científica (`settings` en stages.json)
+
+- `wording.relation`: cómo se dice la relación depredador/presa en pantalla ("Convivió con").
+- `kpgCause`: `"asteroid"` (por defecto; los volcanes solo son un brillo lejano) o `"volcano"` (volcán prominente).
+
+### Audio
+
+Música por etapa, bucle de escape del asteroide, fanfarria de la gallina y efectos. Se elige Ogg/Opus
+y, si el navegador no lo soporta (Safari antiguo), mp3. El audio se desbloquea con el primer toque.
 
 ## Créditos
 
 - **Fabulaser SpA**: diseño, programación y arte. Motor derivado de Webgeons (Fabulaser).
 - Modelos 3D creados con **Tripo3D**.
+- Audio original: Fabulaser (ver `audio/README.md`).
+- Investigación: Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias, Universidad de Chile.
 - [three.js](https://threejs.org) (MIT).
 
 © 2026 Fabulaser SpA / Cristián Salinas. Ver [LICENSE](LICENSE).

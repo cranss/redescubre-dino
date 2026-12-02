@@ -4,8 +4,9 @@
  *   ?quality=low|high   calidad (si no, 'high' y baja sola si el FPS no da)
  *   ?demo=1             piloto automático (para grabar el corte de 1 minuto)
  *   ?cards=auto         las tarjetas se cierran solas a los 4 s
- *   ?stage=N            parte directo en la etapa N (1..4)
- *   ?shot=play|evolve|escape|ending   escenas para capturas
+ *   ?stage=N            tarjeta de intro de la etapa N (1..4)
+ *   ?shot=play|evolve|escape|coast|sources|ending   escenas para capturas
+ *   ?skip=N             juega directo la etapa N (1..4), sin tarjetas
  */
 import * as THREE from 'three';
 import { resolveQuality, presetFor, saveQuality } from './engine/quality.js';
@@ -87,8 +88,11 @@ async function boot() {
   const stage = Number(params.get('stage'));
   if (shot === 'play') { game.api.skipToStage(0); game.api.setDemo(true); }
   else if (shot === 'evolve') { game.api.skipToStage(0); game.api.setDemo(true); setTimeout(() => game.api.forceEvolve(), 1500); }
-  else if (shot === 'escape') { game.api.skipToStage(3); game.api.setDemo(true); }
+  else if (shot === 'escape') { game.api.skipToStage(2); game.api.setDemo(true); setTimeout(() => { game.api.forceEscape(); setTimeout(() => ui.close(true), 600); }, 800); }
+  else if (shot === 'coast') { game.api.skipToStage(2); game.api.setDemo(false); }
+  else if (shot === 'sources') game.api.sources();
   else if (shot === 'ending') game.api.ending();
+  else if (Number(params.get('skip')) >= 1) game.api.skipToStage(Number(params.get('skip')) - 1);
   else if (stage >= 1) { game.api.showIntro(stage - 1); }
   else game.api.start();
 

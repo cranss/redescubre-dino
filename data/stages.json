@@ -1,215 +1,475 @@
 {
-  "version": 1,
-  "_nota": "TEXTOS Y ESPECIES PROVISORIOS. Se reemplazan con la lista revisada de Xditor (debe ser científicamente correcta). No inventar datos acá.",
+  "version": 2,
+  "_nota": "Contenido según Xditor (/team/dino-gallina/story: species-list, GDD-content, sources). Nada marcado como no verificado se muestra en pantalla como hecho. Los textos de tarjeta son los del GDD (≤25 palabras).",
+  "settings": {
+    "wording": {
+      "relation": "Convivió con",
+      "_alt": "Cambiar a «Amenaza:» si Cranss lo confirma; nunca «comía»"
+    },
+    "kpgCause": "asteroid",
+    "_kpgCause": "asteroid (recomendado por Xditor: volcanes solo como brillo lejano) | volcano (volcán protagonista, discutible)",
+    "artNote": "Reconstrucción artística",
+    "lineageNote": "Un ejemplo de tu linaje, no un abuelo literal."
+  },
   "title": {
-    "title": "Las aves son los últimos dinosaurios",
+    "title": "Dino-Gallina: del Triásico al corral",
     "subtitle": "Chile Re-Descubre · Congreso Futuro",
-    "text": "Come bichos más chicos, arranca de los más grandes y evoluciona hasta... bueno, ya vas a ver.",
-    "button": "Jugar"
+    "text": "Corre, come y esquiva. ¡Evoluciona antes de que se acabe el tiempo!",
+    "button": "Jugar",
+    "sourcesButton": "Fuentes"
+  },
+  "sources": {
+    "S1": {
+      "short": "Botelho et al., 2016, Evolution",
+      "ref": "Botelho, J. F., Smith-Paredes, D., Soto-Acuña, S., O'Connor, J., Palma, V., & Vargas, A. O. (2016). Molecular development of fibular reduction in birds and its evolution from dinosaurs. Evolution, 70(3), 543–554.",
+      "doi": "10.1111/evo.12882"
+    },
+    "S8": {
+      "short": "Novas et al., 2015, Nature",
+      "ref": "Novas, F. E., Salgado, L., Suárez, M., Agnolín, F. L., Ezcurra, M. D., Chimento, N. R., de la Cruz, R., Isasi, M. P., Vargas, A. O., & Rubilar-Rogers, D. (2015). An enigmatic plant-eating theropod from the Late Jurassic period of Chile. Nature, 522(7556), 331–334.",
+      "doi": "10.1038/nature14307"
+    },
+    "S10": {
+      "short": "Martínez et al., 2011, Science",
+      "ref": "Martinez, R. N., Sereno, P. C., Alcober, O. A., Colombi, C. E., Renne, P. R., Montañez, I. P., & Currie, B. S. (2011). A basal dinosaur from the dawn of the dinosaur era in southwestern Pangaea. Science, 331(6014), 206–210.",
+      "doi": "10.1126/science.1198467"
+    },
+    "S12": {
+      "short": "Martínez et al., 2012, J. Vertebr. Paleontol.",
+      "ref": "Martínez, R. N., Apaldetti, C., Alcober, O. A., Colombi, C. E., Sereno, P. C., Fernandez, E., Malnis, P. S., Correa, G. A., & Abelin, D. (2012). Vertebrate succession in the Ischigualasto Formation. Journal of Vertebrate Paleontology, 32(sup1), 10–30.",
+      "doi": "10.1080/02724634.2013.818546"
+    },
+    "S14": {
+      "short": "Rauhut et al., 2018, PeerJ",
+      "ref": "Rauhut, O. W. M., Foth, C., & Tischlinger, H. (2018). The oldest Archaeopteryx (Theropoda: Avialiae): A new specimen from the Kimmeridgian/Tithonian boundary of Schamhaupten, Bavaria. PeerJ, 6, e4191.",
+      "doi": "10.7717/peerj.4191"
+    },
+    "S15": {
+      "short": "Foth et al., 2014, Nature",
+      "ref": "Foth, C., Tischlinger, H., & Rauhut, O. W. M. (2014). New specimen of Archaeopteryx provides insights into the evolution of pennaceous feathers. Nature, 511(7507), 79–82.",
+      "doi": "10.1038/nature13467"
+    },
+    "S21": {
+      "short": "Field et al., 2020, Nature",
+      "ref": "Field, D. J., Benito, J., Chen, A., Jagt, J. W. M., & Ksepka, D. T. (2020). Late Cretaceous neornithine from Europe illuminates the origins of crown birds. Nature, 579(7799), 397–401.",
+      "doi": "10.1038/s41586-020-2096-0"
+    },
+    "S23": {
+      "short": "Schulte et al., 2010, Science",
+      "ref": "Schulte, P., Alegret, L., Arenillas, I., et al. (2010). The Chicxulub asteroid impact and mass extinction at the Cretaceous–Paleogene boundary. Science, 327(5970), 1214–1218.",
+      "doi": "10.1126/science.1177265"
+    },
+    "S25": {
+      "short": "Hull et al., 2020, Science",
+      "ref": "Hull, P. M., Bornemann, A., Penman, D. E., et al. (2020). On impact and volcanism across the Cretaceous–Paleogene boundary. Science, 367(6475), 266–272.",
+      "doi": "10.1126/science.aay5055"
+    },
+    "S27": {
+      "short": "Field et al., 2018, Current Biology",
+      "ref": "Field, D. J., Bercovici, A., Berv, J. S., Dunn, R., Fastovsky, D. E., Lyson, T. R., Vajda, V., & Gauthier, J. A. (2018). Early evolution of modern birds structured by global forest collapse at the end-Cretaceous mass extinction. Current Biology, 28(11), 1825–1831.",
+      "doi": "10.1016/j.cub.2018.04.062"
+    },
+    "S29": {
+      "short": "Peters et al., 2022, PNAS",
+      "ref": "Peters, J., Lebrasseur, O., Irving-Pease, E. K., et al. (2022). The biocultural origins and dispersal of domestic chickens. Proceedings of the National Academy of Sciences, 119(24), e2121978119.",
+      "doi": "10.1073/pnas.2121978119"
+    },
+    "W3": {
+      "short": "MNHN Chile, 2014",
+      "ref": "Museo Nacional de Historia Natural. (2014, 9 de mayo). La transición dinosaurio-ave observada en los embriones de pollo.",
+      "url": "https://www.mnhn.gob.cl/noticias/la-transicion-dinosaurio-ave-observada-en-los-embriones-de-pollo"
+    }
   },
   "stages": [
     {
       "id": "etapa-1",
-      "type": "forage",
       "title": "Etapa 1",
-      "species": "[Especie etapa 1 · pendiente Xditor]",
-      "era": "[Período · pendiente]",
-      "intro": "[Texto informativo de la etapa 1 · pendiente de revisión científica]",
+      "name": "Eodromaeus",
+      "chips": {
+        "period": "Triásico · hace unos 230 millones de años",
+        "place": "actual Argentina"
+      },
+      "intro": "Hace unos 230 millones de años, en la actual Argentina, corres sobre dos patas. Eres pariente de los primeros terópodos: caza pequeño, huye de grandes.",
+      "showLineageNote": true,
+      "sources": [
+        "S10",
+        "S12"
+      ],
+      "ambience": {
+        "theme": "alluvial",
+        "desc": "llanura aluvial con ríos, helechos y coníferas; volcanes lejanos"
+      },
+      "music": "gameplay",
       "model": {
-        "id": "stage1-player",
+        "id": "eodromaeus",
         "shape": "dino",
-        "color": "#7cb35a"
+        "color": "#8f9a4e",
+        "fit": 2.1,
+        "glb": "models/eodromaeus.glb"
       },
       "scale": 0.55,
       "speed": 3.4,
-      "runSpeed": 6.0,
+      "runSpeed": 6,
       "lives": 3,
       "evolveAt": 5,
       "arena": {
+        "theme": "alluvial",
         "radius": 20,
-        "ground": "#9c8a5a",
-        "skyTop": "#6fb4e8",
-        "skyHorizon": "#f4dcb4"
+        "ground": "#a79560",
+        "skyTop": "#7db6e0",
+        "skyHorizon": "#efe0bd",
+        "farVolcano": true
       },
       "prey": [
         {
-          "id": "stage1-prey-a",
-          "name": "[presa · pendiente]",
+          "id": "insect_prey",
+          "name": "",
           "shape": "bug",
           "color": "#f2c230",
           "scale": 0.4,
           "speed": 1.4,
-          "count": 12,
+          "count": 8,
           "points": 1
+        },
+        {
+          "id": "lizard_prey",
+          "name": "",
+          "shape": "lizard",
+          "color": "#6b8f4a",
+          "scale": 0.45,
+          "speed": 2,
+          "count": 4,
+          "points": 2
         }
       ],
-      "predators": [
+      "threats": [
         {
-          "id": "stage1-pred-a",
-          "name": "[depredador · pendiente]",
+          "id": "herrerasaurus",
+          "name": "Herrerasaurus",
           "shape": "dino",
-          "color": "#b5482f",
+          "color": "#a5513a",
           "scale": 1.5,
           "speed": 3.5,
           "count": 1,
           "aggro": 7,
-          "damage": 1
+          "damage": 1,
+          "behavior": "chase",
+          "roar": "roar_small",
+          "fit": 2.4
+        },
+        {
+          "id": "saurosuchus",
+          "name": "Saurosuchus",
+          "shape": "croc",
+          "color": "#5c5f4a",
+          "scale": 1.9,
+          "speed": 2.7,
+          "count": 1,
+          "aggro": 6,
+          "damage": 1,
+          "behavior": "chase",
+          "roar": "roar_big",
+          "fit": 3
         }
       ]
     },
     {
       "id": "etapa-2",
-      "type": "forage",
       "title": "Etapa 2",
-      "species": "[Especie etapa 2 · pendiente Xditor]",
-      "era": "[Período · pendiente]",
-      "intro": "[Texto informativo de la etapa 2 · pendiente de revisión científica]",
-      "model": {
-        "id": "stage2-player",
-        "shape": "dino",
-        "color": "#5f9e6e"
+      "name": "Archaeopteryx",
+      "chips": {
+        "period": "Jurásico tardío · hace unos 150 millones de años",
+        "place": "actual Alemania"
       },
-      "scale": 0.8,
+      "intro": "Hace unos 150 millones de años, en islas de la actual Alemania, vives con dientes, garras, alas y plumas. Eres Archaeopteryx: aletea y escapa.",
+      "sources": [
+        "S14",
+        "S15"
+      ],
+      "ambience": {
+        "theme": "archipelago",
+        "desc": "archipiélago tropical: islas, arrecifes y lagunas someras"
+      },
+      "music": "gameplay",
+      "model": {
+        "id": "archaeopteryx",
+        "shape": "bird",
+        "color": "#34343c",
+        "wings": true,
+        "fit": 1.4
+      },
+      "scale": 0.6,
       "speed": 3.8,
       "runSpeed": 6.6,
       "lives": 3,
       "evolveAt": 6,
       "arena": {
+        "theme": "archipelago",
         "radius": 22,
-        "ground": "#7f8f52",
-        "skyTop": "#5ea8e0",
-        "skyHorizon": "#e8e2bc"
+        "ground": "#e6d3a0",
+        "skyTop": "#58b0e8",
+        "skyHorizon": "#f6ead0",
+        "pterosaurs": true
       },
       "prey": [
         {
-          "id": "stage1-prey-a",
-          "name": "[presa · pendiente]",
+          "id": "insect_prey",
+          "name": "",
           "shape": "bug",
           "color": "#f2c230",
           "scale": 0.42,
-          "speed": 1.5,
+          "speed": 1.6,
           "count": 6,
           "points": 1
         },
         {
-          "id": "stage2-prey-b",
-          "name": "[presa · pendiente]",
-          "shape": "critter",
-          "color": "#c98f5a",
-          "scale": 0.4,
+          "id": "lizard_prey",
+          "name": "",
+          "shape": "lizard",
+          "color": "#6b8f4a",
+          "scale": 0.45,
           "speed": 2.2,
-          "count": 5,
+          "count": 4,
           "points": 2
         }
       ],
-      "predators": [
+      "threats": [
         {
-          "id": "stage2-pred-a",
-          "name": "[depredador · pendiente]",
+          "id": "juravenator",
+          "name": "Juravenator",
           "shape": "dino",
-          "color": "#8f3a52",
-          "scale": 2.0,
+          "color": "#6f8a52",
+          "scale": 1.3,
           "speed": 3.9,
-          "count": 2,
+          "count": 1,
           "aggro": 7,
-          "damage": 1
+          "damage": 1,
+          "behavior": "chase",
+          "roar": "roar_small",
+          "fit": 2
+        },
+        {
+          "id": "compsognathus",
+          "name": "Compsognathus",
+          "shape": "dino",
+          "color": "#b58a4e",
+          "scale": 0.9,
+          "speed": 4.4,
+          "count": 1,
+          "aggro": 6,
+          "damage": 1,
+          "behavior": "chase",
+          "roar": "roar_small",
+          "fit": 1.4
         }
-      ]
+      ],
+      "cameo": {
+        "title": "Chilesaurus",
+        "kicker": "Dato chileno",
+        "text": "Misma época, otro continente: en Aysén vivía Chilesaurus, un dinosaurio herbívoro. No está en tu línea, pero es un tesoro chileno.",
+        "sources": [
+          "S8"
+        ],
+        "enabled": true
+      }
     },
     {
       "id": "etapa-3",
-      "type": "forage",
       "title": "Etapa 3",
-      "species": "[Especie etapa 3 · pendiente Xditor]",
-      "era": "[Período · pendiente]",
-      "intro": "[Texto informativo de la etapa 3 · pendiente de revisión científica]",
-      "model": {
-        "id": "stage3-player",
-        "shape": "dino",
-        "color": "#4f8fb0",
-        "feathers": true
+      "name": "Asteriornis",
+      "chips": {
+        "period": "Cretácico final · hace 66,7 millones de años",
+        "place": "actual Bélgica"
       },
-      "scale": 0.95,
-      "speed": 4.2,
-      "runSpeed": 7.2,
+      "intro": "Hace 66,7 millones de años eres pequeño y vives cerca del suelo, junto al mar. Un asteroide se acerca: ser así te ayudará a sobrevivir.",
+      "sources": [
+        "S21",
+        "S23",
+        "S27"
+      ],
+      "ambience": {
+        "theme": "coast",
+        "desc": "costa de mar somero y cálido, tipo trópicos de hoy"
+      },
+      "music": "gameplay",
+      "model": {
+        "id": "asteriornis",
+        "shape": "bird",
+        "color": "#c9b99a",
+        "fit": 1.4
+      },
+      "scale": 0.6,
+      "speed": 4,
+      "runSpeed": 6.8,
       "lives": 3,
-      "evolveAt": 6,
+      "evolveAt": 4,
       "arena": {
-        "radius": 24,
-        "ground": "#6f8a4c",
-        "skyTop": "#4f9ad8",
-        "skyHorizon": "#dfe8c8"
+        "theme": "coast",
+        "radius": 22,
+        "ground": "#e3d2a2",
+        "skyTop": "#60b4e6",
+        "skyHorizon": "#f7ecd2",
+        "water": {
+          "edge": -8,
+          "color": "#3fb6b0"
+        }
       },
       "prey": [
         {
-          "id": "stage2-prey-b",
-          "name": "[presa · pendiente]",
-          "shape": "critter",
-          "color": "#c98f5a",
-          "scale": 0.45,
-          "speed": 2.4,
-          "count": 10,
+          "id": "shore_crab_prey",
+          "name": "",
+          "shape": "crab",
+          "color": "#d0643c",
+          "scale": 0.4,
+          "speed": 1.8,
+          "count": 8,
           "points": 1
         }
       ],
-      "predators": [
+      "threats": [
         {
-          "id": "stage2-pred-a",
-          "name": "[depredador · pendiente]",
-          "shape": "dino",
-          "color": "#8f3a52",
+          "id": "mosasaurus",
+          "name": "Mosasaurus",
+          "shape": "mosasaur",
+          "color": "#3f6f6a",
           "scale": 2.4,
-          "speed": 4.3,
-          "count": 2,
-          "aggro": 8,
-          "damage": 1
+          "speed": 0,
+          "count": 1,
+          "aggro": 4.5,
+          "damage": 1,
+          "behavior": "lurker",
+          "roar": "roar_big",
+          "fit": 4.5
         }
-      ]
+      ],
+      "escape": {
+        "title": "El asteroide",
+        "kicker": "Hace unos 66 millones de años",
+        "text": "Hace unos 66 millones de años cae un asteroide. Los dinosaurios gigantes se extinguen. Sobreviven unas pocas aves pequeñas, de hábitos terrestres.",
+        "volcanoNote": "Los volcanes del Decán también estaban activos, pero la evidencia apunta al asteroide.",
+        "sources": [
+          "S23",
+          "S27",
+          "S25"
+        ],
+        "seconds": 9,
+        "meteorEvery": 0.6,
+        "meteorRadius": 1.6,
+        "warn": 1.1,
+        "music": "escape",
+        "skyTop": "#6a2c1e",
+        "skyHorizon": "#e98a46",
+        "ash": true,
+        "label": "¡Esquiva el impacto! "
+      }
     },
     {
       "id": "etapa-4",
-      "type": "escape",
-      "title": "Etapa 4 · ¡Extinción!",
-      "species": "[Especie etapa 4 · pendiente Xditor]",
-      "era": "[Evento de extinción · pendiente]",
-      "intro": "[Texto informativo de la extinción · pendiente de revisión científica]. ¡Esquiva lo que cae y aguanta hasta que pase!",
+      "title": "Etapa 4",
+      "name": "Gallo selvático",
+      "bridge": "66 millones de años después: las aves modernas se diversifican.",
+      "chips": {
+        "period": "Holoceno · hace unos 3.500 años",
+        "place": "actual sudeste asiático"
+      },
+      "intro": "Hace unos 3.500 años, en el sudeste asiático, los gallos selváticos empiezan a vivir con las personas. Nace la gallina doméstica.",
+      "sources": [
+        "S29"
+      ],
+      "ambience": {
+        "theme": "bamboo",
+        "desc": "bosque secundario y bambú junto a claros de cultivo"
+      },
+      "music": "gameplay",
       "model": {
-        "id": "stage4-player",
-        "shape": "dino",
-        "color": "#c7a25a",
-        "feathers": true
+        "id": "red_junglefowl",
+        "shape": "chicken",
+        "color": "#b5532c",
+        "junglefowl": true,
+        "fit": 1.5
       },
-      "scale": 0.7,
-      "speed": 4.6,
-      "runSpeed": 7.6,
+      "scale": 0.65,
+      "speed": 4.2,
+      "runSpeed": 7,
       "lives": 3,
-      "escape": {
-        "seconds": 10,
-        "meteorEvery": 0.55,
-        "meteorRadius": 1.6,
-        "warn": 1.0
-      },
+      "evolveAt": 5,
       "arena": {
+        "theme": "bamboo",
         "radius": 22,
-        "ground": "#5a4636",
-        "skyTop": "#5b2f2a",
-        "skyHorizon": "#e0804a",
-        "volcano": true
+        "ground": "#6f8a4a",
+        "skyTop": "#5aaedf",
+        "skyHorizon": "#e9efd0",
+        "clearing": true
       },
-      "prey": [],
-      "predators": []
+      "prey": [
+        {
+          "id": "insect_prey",
+          "name": "",
+          "shape": "bug",
+          "color": "#f2c230",
+          "scale": 0.4,
+          "speed": 1.8,
+          "count": 6,
+          "points": 1
+        },
+        {
+          "id": "seed_prey",
+          "name": "",
+          "shape": "seed",
+          "color": "#f0e0a0",
+          "scale": 0.22,
+          "speed": 0,
+          "count": 8,
+          "points": 1
+        }
+      ],
+      "threats": [
+        {
+          "id": "serpent_eagle",
+          "name": "Águila serpentaria",
+          "shape": "eagle",
+          "color": "#5b4030",
+          "scale": 1.4,
+          "speed": 6.5,
+          "count": 1,
+          "aggro": 9,
+          "damage": 1,
+          "behavior": "swoop",
+          "roar": "roar_small",
+          "fit": 2.2
+        }
+      ]
     }
   ],
   "ending": {
     "type": "chicken",
-    "title": "¡Lo lograste!",
-    "subtitle": "Eres... un pollo.",
-    "text": "[Texto final · pendiente de revisión científica: las aves actuales descienden de dinosaurios terópodos]",
     "model": {
-      "id": "final-chicken",
+      "id": "white_hen",
       "shape": "chicken",
-      "color": "#fbf6ec"
+      "color": "#fbf7ee",
+      "fit": 1.6
     },
-    "button": "Jugar de nuevo"
+    "cheer": {
+      "kicker": "¡Evolución final!",
+      "text": "¡Felicitaciones! Te convertirás en la criatura más poderosa del universo…"
+    },
+    "reveal": {
+      "text": "…¡y ahora eres una gallina!",
+      "button": "Continuar"
+    },
+    "fact": {
+      "kicker": "Dato real: sale del huevo",
+      "text": "Dato real: el embrión de pollo parte con un peroné largo, como el de un dinosaurio. Lo comprobó la U. de Chile.",
+      "sources": [
+        "S1",
+        "W3"
+      ]
+    },
+    "credits": {
+      "title": "Créditos",
+      "text": "Investigación del Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias, Universidad de Chile.",
+      "extra": "Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser",
+      "button": "Jugar de nuevo"
+    }
   }
 }
