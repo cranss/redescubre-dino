@@ -1,5 +1,5 @@
 /**
- * Sprites 2D del kit v1.3. Misma escala para todos (jugadores ≈ 440 px de alto).
+ * Sprites 2D del kit v1.4. Misma escala para todos (jugadores ≈ 440 px de alto).
  * No normalizar por ancho. Hyperodapedon se omite a propósito.
  */
 export const PLAYER_REF_H = 440;

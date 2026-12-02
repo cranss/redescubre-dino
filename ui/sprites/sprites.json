@@ -1,5 +1,5 @@
 {
-  "version": "1.3",
+  "version": "1.4",
   "style": "E Risografía; GenerateImage (Cranss-approved) from stage-1 drafts + E art as style reference; Real-ESRGAN x4; chroma-keyed; trimmed to alpha bbox",
   "conventions": {
     "one-frame-per-file": "Each sprite is a single static pose (no sheet). Frame = trimmed PNG/WebP, transparent background.",
@@ -126,14 +126,14 @@
       "mode": "ground",
       "scale": 1.0,
       "hitbox": {
-        "x": 0.121,
-        "y": 0.121,
-        "w": 0.757,
-        "h": 0.755
+        "x": 0.122,
+        "y": 0.261,
+        "w": 0.755,
+        "h": 0.632
       },
       "hudLabelSuffix": null,
       "realSize": "tamaño de urraca/cuervo [VERIFICAR]",
-      "notes": "Pose en carrera con alas semiabiertas (suelo)."
+      "notes": "v1.4: rehecho según ciencia-revision. 2 alas con 3 dedos con garra cada una, hocico con dientes (sin pico), cola larga ósea con plumas, plumaje negro (Carney 2012). Pose en carrera (suelo). Marco 760×440 con aire arriba (animal 760 de ancho, apoyado abajo)."
     },
     {
       "id": "s2-player-archaeopteryx-flap",
@@ -146,8 +146,8 @@
         "webp": "sprites/s2-player-archaeopteryx-flap.webp"
       },
       "frame": {
-        "w": 667,
-        "h": 455
+        "w": 759,
+        "h": 521
       },
       "anchor": {
         "x": 0.5,
@@ -157,14 +157,14 @@
       "mode": "air",
       "scale": 1.0,
       "hitbox": {
-        "x": 0.121,
-        "y": 0.121,
-        "w": 0.757,
-        "h": 0.755
+        "x": 0.122,
+        "y": 0.123,
+        "w": 0.755,
+        "h": 0.753
       },
       "hudLabelSuffix": null,
       "realSize": "tamaño de urraca/cuervo [VERIFICAR]",
-      "notes": "Pose de aleteo corto (salto/aleteo). Misma escala que la pose de carrera. Ancla al centro; alinear el pecho con el de la pose en suelo."
+      "notes": "v1.4: rehecho; 2 alas (ala cercana alzada, ala lejana adelante con 3 garras visibles), hocico con dientes, plumaje negro. Marco ahora 759×521 (antes 667×455) para conservar la MISMA escala corporal que la pose de carrera. Pose de aleteo corto (salto/aleteo). Misma escala que la pose de carrera. Ancla al centro; alinear el pecho con el de la pose en suelo."
     },
     {
       "id": "s2-threat-juravenator",
@@ -188,14 +188,14 @@
       "mode": "ground",
       "scale": 1.0,
       "hitbox": {
-        "x": 0.12,
-        "y": 0.119,
-        "w": 0.759,
-        "h": 0.755
+        "x": 0.217,
+        "y": 0.462,
+        "w": 0.562,
+        "h": 0.457
       },
       "hudLabelSuffix": " · compartió la isla",
-      "realSize": "~75 cm (ejemplar conocido, juvenil; similar a Compsognathus). NO mostrar cifra de tamaño en pantalla.",
-      "notes": "v1.3: sin franjas, tono neutro gris-marrón; exportado al tamaño de Compsognathus (600 px de ancho). Rotular «compartió la isla»; NADA que implique que cazaba a Archaeopteryx."
+      "realSize": "~75 cm (ejemplar conocido, juvenil). NO mostrar cifra de tamaño en pantalla.",
+      "notes": "v1.4: diseño propio y distinto de Compsognathus: cuerpo compacto, cabeza corta y profunda, ojo grande de juvenil, cola gruesa con escamas hexagonales y fila de filamentos cortos en cola/caderas, gris-marrón. Mide ~3/4 del largo de Compsognathus (448 vs 600 px) dentro del mismo marco 600×331 (aire arriba y a los lados; scale 1.0 es correcto). Rotular «compartió la isla»; NADA que implique que cazaba a Archaeopteryx."
     },
     {
       "id": "s2-threat-compsognathus",
@@ -219,14 +219,14 @@
       "mode": "ground",
       "scale": 1.0,
       "hitbox": {
-        "x": 0.12,
-        "y": 0.122,
-        "w": 0.757,
-        "h": 0.753
+        "x": 0.121,
+        "y": 0.34,
+        "w": 0.755,
+        "h": 0.562
       },
       "hudLabelSuffix": " · compartió la isla",
-      "realSize": "≈0,7 m",
-      "notes": "Rotular «compartió la isla»; mismo criterio que Juravenator."
+      "realSize": "≈1 m",
+      "notes": "v1.4: diseño propio: esbelto, cabeza larga y angosta con dientes pequeños, manos con 2 garras grandes + 1 dedo diminuto, cola muy larga tipo látigo, tonos tierra (oliva/ocre). Es el MÁS GRANDE de los dos (600 px de ancho vs 448 de Juravenator). Rotular «compartió la isla»; mismo criterio que Juravenator."
     },
     {
       "id": "s3-player-asteriornis",
@@ -312,14 +312,14 @@
       "mode": "ground",
       "scale": 1.0,
       "hitbox": {
-        "x": 0.121,
+        "x": 0.129,
         "y": 0.121,
-        "w": 0.755,
-        "h": 0.755
+        "w": 0.737,
+        "h": 0.753
       },
       "hudLabelSuffix": null,
       "realSize": "≈0,6–0,7 m",
-      "notes": "Macho de gallo bankiva/selvático rojo (más esbelto que gallo de corral)."
+      "notes": "v1.4: rehecho como macho de gallo bankiva (Gallus gallus) real: cresta roja simple, collar/silla dorado-naranja, dorso castaño, pecho y muslos negros, cola larga negro-verde con brillo verde, patas GRISES con espolón (antes: pecho azulado, cresta pálida, patas amarillas)."
     },
     {
       "id": "s4-threat-aguila-serpentaria",

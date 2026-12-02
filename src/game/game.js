@@ -8,13 +8,13 @@
  * Ganchos: window.__dino (pruebas / video).
  */
 import * as THREE from 'three';
-import { buildArena } from './arena.js?v=dep1202b';
-import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1202b';
-import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=dep1202b';
-import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1202b';
-import { createSpeedLines } from '../engine/speedLines.js?v=dep1202b';
-import { createProgression } from './progression.js?v=dep1202b';
-import { createPowerups } from './powerups.js?v=dep1202b';
+import { buildArena } from './arena.js?v=dep1202c';
+import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1202c';
+import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=dep1202c';
+import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1202c';
+import { createSpeedLines } from '../engine/speedLines.js?v=dep1202c';
+import { createProgression } from './progression.js?v=dep1202c';
+import { createPowerups } from './powerups.js?v=dep1202c';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
