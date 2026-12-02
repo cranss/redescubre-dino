@@ -13,7 +13,7 @@ export function createBlobShadows(scene) {
       tmp.length = 0;
       for (const a of actors) {
         if (!a || a.dead || !a.mesh?.visible) continue;
-        tmp.push({ x: a.mesh.position.x, y: groundY, z: a.mesh.position.z, radius: a.radius * 1.1 });
+        tmp.push({ x: a.mesh.position.x, y: typeof groundY === 'function' ? groundY(a.mesh.position.x, a.mesh.position.z) : groundY, z: a.mesh.position.z, radius: a.radius * 1.1 });
       }
       batch.place(tmp);
     }

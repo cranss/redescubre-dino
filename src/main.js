@@ -7,6 +7,7 @@
  *   ?stage=N            tarjeta de intro de la etapa N (1..4)
  *   ?shot=play|evolve|escape|coast|sources|ending   escenas para capturas
  *   ?skip=N             juega directo la etapa N (1..4), sin tarjetas
+ *   ?tod=0..24          hora del día en la etapa 1 (reloj quieto; &cycle=1 para que avance). Sin ?tod: ciclo lento desde las 9
  */
 import * as THREE from 'three';
 import { resolveQuality, presetFor, saveQuality } from './engine/quality.js';
@@ -29,6 +30,7 @@ async function boot() {
   const { renderer, scene, camera } = createRenderer(app, preset);
   const lights = addLights(scene, preset);
   const sky = createSky(scene, { fog: preset.fog, radius: preset.far });
+  const skyBaseFar = preset.far;
   const blob = createBlobShadows(scene);
   const cam = createFollowCamera(camera);
   const input = createInput(window);
@@ -52,12 +54,13 @@ async function boot() {
     if (preset.shadows) lights.sun.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
     scene.traverse((o) => {
       if (o.isMesh && o.material) {
-        if (o.name !== 'sky' && !o.userData?.isBlobShadow) o.castShadow = !!preset.shadows && o.geometry?.type !== 'CircleGeometry' && !o.material.transparent && !o.material.isMeshBasicMaterial;
+        if (o.name !== 'sky' && !o.userData?.isBlobShadow) o.castShadow = !!preset.shadows && o.userData?.castPolicy !== 'none' && o.geometry?.type !== 'CircleGeometry' && !o.material.transparent && !o.material.isMeshBasicMaterial;
         [].concat(o.material).forEach((m) => { m.needsUpdate = true; });
       }
     });
     scene.fog.near = preset.fog[0]; scene.fog.far = preset.fog[1];
     camera.far = preset.far; camera.updateProjectionMatrix();
+    sky.mesh.scale.setScalar(preset.far / skyBaseFar); // el domo debe caber dentro del plano lejano (si no, queda negro)
   }
   let muted = false;
   ui.bindOptions({
@@ -83,7 +86,7 @@ async function boot() {
     requestAnimationFrame(frame);
   }
 
-  window.__dino = { ...game.api, applyQuality, renderer, scene, touch };
+  window.__dino = { ...game.api, applyQuality, renderer, scene, camera, cam, touch };
   const shot = params.get('shot');
   const stage = Number(params.get('stage'));
   if (shot === 'play') { game.api.skipToStage(0); game.api.setDemo(true); }

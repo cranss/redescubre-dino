@@ -49,6 +49,7 @@ También sirve `npx serve .` o cualquier hosting estático.
 - `?demo=1&cards=auto`: piloto automático y tarjetas que se cierran solas, para grabar el video.
 - `?stage=2`: abre la tarjeta de la etapa 2 (1 a 4). `?skip=3` juega directo la etapa 3.
 - `?shot=escape|coast|ending|sources`: escenas fijas para capturas.
+- `?tod=0..24`: hora del día en la etapa 1 (0 medianoche, 6 amanecer, 12 mediodía, 18 atardecer). Con `?tod` el reloj queda quieto; agrega `&cycle=1` para que avance. Sin `?tod` parte a las 9:00 y el día pasa lento (24 h en ~8 min; `&day=SEG` cambia la duración).
 
 ## Estructura
 
@@ -59,6 +60,8 @@ data/stages.json      etapas: especie, escala, velocidad, presas, depredadores, 
 src/main.js           arranque, calidad, bucle
 src/engine/           renderer, cámara, entrada (teclado + táctil), audio (Safari: mp3 de respaldo), sombras
 src/game/             juego (etapas por datos), arena, bichos, UI
+src/game/triassic/    etapa 1: terreno, vegetación (sin pasto), ciclo día/noche
+src/engine/skyDome.js cielo procedural: degradé, nubes fbm, sol, luna, estrellas
 vendor/               three.js r156 (MIT) + GLTFLoader + decoder meshopt (MIT)
 models/               modelos GLB (Tripo3D), optimizados
 audio/                música y efectos originales (ogg + mp3)
@@ -70,6 +73,15 @@ Las etapas se definen solo con datos. Para agregar o cambiar una, edita
 lo tiene (o falla al cargar) usa una figura simple de respaldo. El modelo se
 normaliza solo al cargar (tamaño `fit`, pies en el suelo, mirando al frente) y se anima
 con rebote, bamboleo e inclinación.
+
+### Etapa 1: paisaje (boceto)
+
+Ischigualasto (Triásico, ~230 Ma), todo procedural y sin texturas pesadas:
+
+- **Terreno**: llanura aluvial árida con un cauce de río seco que la cruza y cerros de «badlands» estratificados (rojos, ocres, cremas). `arena.heightAt(x,z)` es la misma función de la malla: los bichos pisan el terreno (el jugador baja al cauce). Malla polar de ~16 mil triángulos, un draw call.
+- **Vegetación sin pasto**: las gramíneas aparecen recién en el Cretácico tardío, así que **no hay pasto a propósito**. Hay coníferas, *Dicroidium* (semillas-helecho de fronda bifurcada), colas de caballo (*Neocalamites*), helechos y cicadófitas bajas, en parches. Todo instanciado, con recorte por frustum, raleo por distancia, LOD de árboles y sombras solo en Alta.
+- **Cielo**: degradé + nubes con ruido fbm (shader barato), sol, luna, estrellas y nebulosa de noche; el color de la niebla coincide con el horizonte.
+- **Calidad**: Alta/Baja escala densidad, alcance y sombras de la vegetación (en caliente).
 
 ### Modelos 3D
 

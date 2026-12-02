@@ -67,6 +67,19 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   };
   const colorOf = (hex, c) => c.set(hex);
 
+  /**
+   * Colisión con el terreno: si la arena tiene relieve (`arena.heightAt`, etapa 1), los bichos
+   * que van por el suelo pisan la altura del terreno. Voladores (altura propia) y el lurker no.
+   */
+  function snapToGround() {
+    const h = S.arena?.heightAt;
+    if (!h) return;
+    const put = (a) => { if (a && !a.dead) a.mesh.position.y = h(a.mesh.position.x, a.mesh.position.z); };
+    put(S.player);
+    for (const a of S.prey) put(a);
+    for (const a of S.threats) { const b = a.def?.behavior; if (b !== 'swoop' && b !== 'lurker') put(a); }
+  }
+
   function clearWorld() {
     for (const o of [...world.children]) world.remove(o);
     S.arena?.dispose?.();
@@ -91,11 +104,13 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.stageIndex = i;
     const st = S.stage = stages[i];
     S.phase = 'forage';
-    S.arena = buildArena(st, getPreset(), rand);
+    S.arena = buildArena(st, getPreset(), rand, { scene, camera, lights, sky, getPreset, getPlayerPos: () => S.player?.mesh.position || null });
     world.add(S.arena.group);
+    cam.setRig(S.arena.cameraRig || null);
     setSky(st.arena?.skyTop || '#6fb4e8', st.arena?.skyHorizon || '#f4dcb4');
     S.player = actor(st.model, st.scale, { isPlayer: true });
     S.player.mesh.position.set(0, 0, Math.max(4, minZ() + 6));
+    snapToGround();
     for (const p of st.prey || []) for (let k = 0; k < (p.count || 0); k++) {
       const a = actor(p, p.scale, { def: p });
       randomSpot(a.mesh.position, 4); a.target.copy(a.mesh.position);
@@ -110,6 +125,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       } else { randomSpot(a.mesh.position, 12); a.target.copy(a.mesh.position); }
       S.threats.push(a);
     }
+    snapToGround();
     S.stagePoints = 0;
     S.maxLives = S.lives = st.lives || 3;
     S.energy = 1; S.invuln = 0; S.knock.set(0, 0, 0);
@@ -597,10 +613,12 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     }
     // cámara + sombras
     const p = S.player.mesh.position;
+    snapToGround();
     cam.update(p, dt);
+    if (S.arena.heightAt) { const gy = S.arena.heightAt(camera.position.x, camera.position.z) + 0.7; if (camera.position.y < gy) camera.position.y = gy; }
     if (S.shake > 0 && !cfg.reduceMotion) { S.shake = Math.max(0, S.shake - dt); camera.position.x += (rand() - 0.5) * S.shake; camera.position.y += (rand() - 0.5) * S.shake; }
     lights.follow(p);
-    if (blob && getPreset().blobShadows) blob.update([S.player, ...S.prey, ...S.threats.filter((q) => !q.noShadow)]); else blob?.update([]);
+    if (blob && getPreset().blobShadows) blob.update([S.player, ...S.prey, ...S.threats.filter((q) => !q.noShadow)], S.arena.heightAt || 0); else blob?.update([]);
     if (S.mode === 'play' || S.mode === 'evolving') {
       const esc = S.phase === 'escape';
       ui.update({

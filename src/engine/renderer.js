@@ -37,6 +37,7 @@ export function addLights(scene, preset) {
   const hemi = new THREE.HemisphereLight(0xdff1ff, 0x6b5a3e, 1.2);
   const sun = new THREE.DirectionalLight(0xfff1d8, 2.1);
   const offset = new THREE.Vector3(9, 16, 7);
+  const def = { hemiI: hemi.intensity, hemiSky: hemi.color.clone(), hemiGround: hemi.groundColor.clone(), sunI: sun.intensity, sunCol: sun.color.clone(), offset: offset.clone() };
   sun.position.copy(offset);
   scene.add(hemi, sun, sun.target);
   if (preset.shadows) {
@@ -52,7 +53,19 @@ export function addLights(scene, preset) {
     hemi,
     sun,
     /** La caja de sombra sigue al jugador (pocos texels, siempre nítida cerca). */
-    follow(p) { sun.position.set(p.x + offset.x, offset.y, p.z + offset.z); sun.target.position.set(p.x, 0, p.z); }
+    follow(p) { sun.position.set(p.x + offset.x, (p.y || 0) + offset.y, p.z + offset.z); sun.target.position.set(p.x, p.y || 0, p.z); },
+    /** Ciclo día/noche (etapa 1): dirección, color e intensidad del sol/luna y de la luz ambiente. */
+    setEnvironment({ dir, color, intensity, hemiSky, hemiGround, hemiI }) {
+      offset.copy(dir).multiplyScalar(24);
+      sun.color.copy(color); sun.intensity = intensity;
+      hemi.color.copy(hemiSky); hemi.groundColor.copy(hemiGround); hemi.intensity = hemiI;
+    },
+    /** Vuelve a la iluminación fija de las otras etapas. */
+    resetEnvironment() {
+      offset.copy(def.offset);
+      sun.color.copy(def.sunCol); sun.intensity = def.sunI;
+      hemi.color.copy(def.hemiSky); hemi.groundColor.copy(def.hemiGround); hemi.intensity = def.hemiI;
+    }
   };
 }
 
@@ -76,12 +89,16 @@ export function createSky(scene, { top = '#6fb4e8', horizon = '#f4dcb4', fog = [
   sky.renderOrder = -1;
   scene.add(sky);
   scene.fog = new THREE.Fog(new THREE.Color(horizon), fog[0], fog[1]);
+  const simpleMat = mat;
   return {
     mesh: sky,
+    /** Cielo procedural (etapa 1): `domeMat` reemplaza el degradé simple; null lo restaura. */
+    useDome(domeMat) { sky.material = domeMat || simpleMat; this.dome = !!domeMat; },
+    dome: false,
     set(topHex, horizonHex) {
       uniforms.top.value.set(topHex);
       uniforms.horizon.value.set(horizonHex);
-      scene.fog.color.set(horizonHex);
+      if (!this.dome) scene.fog.color.set(horizonHex);
     }
   };
 }

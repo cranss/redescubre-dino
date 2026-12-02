@@ -1,6 +1,7 @@
 /**
  * Arena de cada etapa, por tema (stages.json → arena.theme):
- *   alluvial    llanura aluvial: ocre, coníferas, helechos, río y volcanes lejanos (Ischigualasto)
+ *   ischigualasto  Etapa 1 (ver arenaTriassic.js): terreno + vegetación sin pasto + cielo + día/noche
+ *   alluvial    (versión simple anterior de la etapa 1) llanura aluvial: ocre, coníferas, helechos, río y volcanes lejanos (Ischigualasto)
  *   archipelago isla de arena rodeada de laguna turquesa, cícadas, rocas, pterosaurios de fondo (Solnhofen)
  *   coast       playa con mar somero de un lado (zona del Mosasaurus), palmeras (Maastrichtiano)
  *   bamboo      bosque de bambú con claro de cultivo (sudeste asiático, Holoceno)
@@ -9,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js';
+import { buildTriassicArena } from './arenaTriassic.js';
 
 function groundTexture(hex, rand, repeat = 6) {
   const N = 512;
@@ -75,7 +77,9 @@ function addVolcano(parent, { x, z, scale = 1, glow = 0.5, color = 0x4a3b36 }) {
   return v;
 }
 
-export function buildArena(stage, preset, rand) {
+export function buildArena(stage, preset, rand, ctx) {
+  // Etapa 1: terreno, vegetación sin pasto, cielo y ciclo día/noche (módulo aparte)
+  if (stage.arena?.theme === 'ischigualasto') return buildTriassicArena(stage, preset, rand, ctx);
   const a = stage.arena || {};
   const theme = a.theme || 'alluvial';
   const R = a.radius || 20;

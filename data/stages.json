@@ -113,7 +113,7 @@
       "lives": 3,
       "evolveAt": 5,
       "arena": {
-        "theme": "alluvial",
+        "theme": "ischigualasto",
         "radius": 20,
         "ground": "#a79560",
         "skyTop": "#7db6e0",
