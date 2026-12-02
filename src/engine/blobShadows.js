@@ -2,7 +2,7 @@
  * Sombras blob (de Webgeons BlobShadowSystem): un solo InstancedMesh para
  * todos los bichos. `update(list)` recibe objetos con { position, radius }.
  */
-import { createBlobShadowBatch } from './blobShadowBatch.js';
+import { createBlobShadowBatch } from './blobShadowBatch.js?v=04ade50-hide';
 
 export function createBlobShadows(scene) {
   const batch = createBlobShadowBatch();

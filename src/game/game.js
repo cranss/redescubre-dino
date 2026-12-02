@@ -8,9 +8,9 @@
  * Ganchos: window.__dino (pruebas / video).
  */
 import * as THREE from 'three';
-import { buildArena } from './arena.js';
-import { createCreature, animateCreature } from './creatures.js';
-import { sfx, music } from '../engine/audio.js';
+import { buildArena } from './arena.js?v=04ade50-hide';
+import { createCreature, animateCreature } from './creatures.js?v=04ade50-hide';
+import { sfx, music } from '../engine/audio.js?v=04ade50-hide';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;

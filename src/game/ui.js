@@ -2,7 +2,7 @@
  * UI del kit Dinastía v1.3 (Botdolf). Todo el texto es HTML vivo, sale de
  * data/copy.es-CL.json, data/stages.json y data/sourcesList. Nunca se hornea.
  */
-import { loadAtlas, spritesForStage, findSprite, applySprite, figureHtml } from './sprites.js';
+import { loadAtlas, spritesForStage, findSprite, applySprite, figureHtml } from './sprites.js?v=04ade50-hide';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (s) => String(s ?? '').replace(/\s*\[VERIFICAR[^\]]*\]/gi, '').trim();
@@ -43,7 +43,7 @@ export function createUI(root, data = {}) {
   ui.innerHTML = `
     <div class="kit-screen screen title" data-role="screen" hidden></div>
     <div class="dim is-hidden" data-role="dim"></div>
-    <article class="card is-hidden" data-role="card" role="dialog" aria-modal="true"></article>
+    <article class="card is-hidden" data-role="card" role="dialog" aria-modal="true" hidden></article>
     <div class="hud is-hidden" data-role="hud"></div>
     <div class="toast is-hidden" data-role="toast"></div>
     <div class="a11y-panel is-hidden" data-role="a11y" hidden></div>
@@ -128,6 +128,7 @@ export function createUI(root, data = {}) {
   const hideModals = () => {
     clearLock();
     card.classList.add('is-hidden');
+    card.hidden = true;
     dim.classList.add('is-hidden');
     screen.style.background = '';
     screen.hidden = true;
@@ -226,6 +227,7 @@ export function createUI(root, data = {}) {
     card.className = `card ${cls}`;
     card.innerHTML = html;
     card.classList.remove('is-hidden');
+    card.hidden = false;
     openLock(lock, card);
     card.querySelectorAll('[data-act="continue"], .cont').forEach((b) => {
       b.addEventListener('click', (e) => { e.stopPropagation(); api.close(); });

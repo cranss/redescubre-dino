@@ -28,7 +28,7 @@
   position: absolute; inset: 0; z-index: 50;
   pointer-events: auto;
 }
-.kit-screen.is-hidden, .hud.is-hidden, .a11y-panel.is-hidden, .pause-panel.is-hidden, .toast.is-hidden { display: none !important; }
+.kit-screen.is-hidden, .hud.is-hidden, .a11y-panel.is-hidden, .pause-panel.is-hidden, .toast.is-hidden, .card.is-hidden { display: none !important; }
 
 /* HUD: no mostrar el pie de «ilustración» sobre el mundo 3D */
 .ui-root[data-screen="play"] .caption { display: none; }
