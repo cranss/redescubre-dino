@@ -112,6 +112,7 @@ export function createUI(root, data = {}) {
   let openedAt = 0;
   let lockMs = 0;
   let lockTimer = 0;
+  let lockTick = 0;
   let toastTimer = 0;
   let current = 'title';
   let reduceMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -125,6 +126,7 @@ export function createUI(root, data = {}) {
   };
 
   const hideModals = () => {
+    clearLock();
     card.classList.add('is-hidden');
     dim.classList.add('is-hidden');
     screen.style.background = '';
@@ -134,14 +136,58 @@ export function createUI(root, data = {}) {
     pause.classList.add('is-hidden'); pause.hidden = true;
   };
 
-  const openLock = (ms, btn) => {
+  const lockButtons = (root) => {
+    if (!root) return [];
+    if (root.nodeType === 1 && root.matches?.('.btn, [data-act="continue"], .cont')) return [root];
+    if (root.length != null && !root.tagName) return [...root].filter(Boolean);
+    return [...(root.querySelectorAll?.('.btn, [data-act="continue"], .cont') || [])];
+  };
+
+  const clearLock = () => {
+    clearTimeout(lockTimer);
+    clearInterval(lockTick);
+    lockTimer = 0;
+    lockTick = 0;
+  };
+
+  const isLocked = () => performance.now() - openedAt < lockMs;
+
+  const nudgeLocked = () => {
+    for (const btn of ui.querySelectorAll('.btn.is-locked')) {
+      btn.classList.remove('is-nudge');
+      void btn.offsetWidth;
+      btn.classList.add('is-nudge');
+    }
+  };
+
+  const openLock = (ms, btns) => {
     openedAt = performance.now();
     lockMs = ms || 0;
-    clearTimeout(lockTimer);
-    if (btn) {
-      btn.classList.toggle('is-locked', lockMs > 1000);
-      if (lockMs > 1000) lockTimer = setTimeout(() => btn.classList.remove('is-locked'), lockMs);
+    clearLock();
+    const list = lockButtons(btns);
+    const apply = (locked, left) => {
+      for (const btn of list) {
+        btn.classList.toggle('is-locked', locked);
+        if (locked) btn.setAttribute('aria-disabled', 'true');
+        else {
+          btn.removeAttribute('aria-disabled');
+          btn.classList.remove('is-nudge');
+        }
+        if (locked && lockMs > 1000 && left > 0) btn.dataset.wait = String(left);
+        else delete btn.dataset.wait;
+      }
+    };
+    if (!lockMs || !list.length) {
+      apply(false, 0);
+      return;
     }
+    const tick = () => {
+      const leftMs = lockMs - (performance.now() - openedAt);
+      if (leftMs <= 0) { clearLock(); apply(false, 0); return; }
+      apply(true, Math.max(1, Math.ceil(leftMs / 1000)));
+    };
+    tick();
+    lockTick = setInterval(tick, 200);
   };
 
   const prefetchBg = (bg) => {
@@ -180,14 +226,17 @@ export function createUI(root, data = {}) {
     card.className = `card ${cls}`;
     card.innerHTML = html;
     card.classList.remove('is-hidden');
-    openLock(lock, card.querySelector('.btn--primary, .cont, [data-act="continue"]'));
+    openLock(lock, card);
+    card.querySelectorAll('[data-act="continue"], .cont').forEach((b) => {
+      b.addEventListener('click', (e) => { e.stopPropagation(); api.close(); });
+    });
   };
 
   const api = {
     root: ui,
     cardOpen() { if (current === 'play') return false; return !card.classList.contains('is-hidden') || (screen && !screen.hidden); },
     close(force = false) {
-      if (!force && performance.now() - openedAt < lockMs) return false;
+      if (!force && isLocked()) { nudgeLocked(); return false; }
       hideModals();
       const cb = onClose; onClose = null;
       cb?.();
@@ -369,9 +418,10 @@ export function createUI(root, data = {}) {
         </div>
       `);
       screen.style.background = '#0B3B4A';
-      openLock(opts.lock ?? 2000);
-      // auto-advance after lock on demo; click also works
-      screen.addEventListener('click', () => api.close(), { once: true });
+      openLock(opts.lock ?? 2000, screen);
+      // auto-advance after lock on demo; click also works (no once: un clic durante el candado no debe consumir el listener)
+      const onBridge = () => { if (api.close()) screen.removeEventListener('click', onBridge); };
+      screen.addEventListener('click', onBridge);
     },
 
     showFinal(opts, cb) {
@@ -387,9 +437,15 @@ export function createUI(root, data = {}) {
           <button class="btn btn--primary" type="button" data-act="fact">${esc(fCopy.seeFact || 'Ver el dato real')}</button>
         </div>
       `);
-      screen.querySelector('[data-act="fact"]').addEventListener('click', () => { const fn = onClose; onClose = null; fn?.('fact'); });
-      screen.querySelector('[data-act="again"]').addEventListener('click', () => { const fn = opts.onAgain; onClose = null; hideModals(); fn?.(); });
-      openLock(800);
+      screen.querySelector('[data-act="fact"]').addEventListener('click', () => {
+        if (isLocked()) { nudgeLocked(); return; }
+        const fn = onClose; onClose = null; fn?.('fact');
+      });
+      screen.querySelector('[data-act="again"]').addEventListener('click', () => {
+        if (isLocked()) { nudgeLocked(); return; }
+        const fn = opts.onAgain; onClose = null; hideModals(); fn?.();
+      });
+      openLock(800, screen);
     },
 
     showDatoReal(opts, cb) {
@@ -414,8 +470,8 @@ export function createUI(root, data = {}) {
           <button class="btn" type="button" data-act="again">${I.refresh}${esc(dCopy.again || 'Jugar de nuevo')}</button>
         </div>
       `, { lock: opts.lock ?? 2000, bg: 'bg-final dato-bg', dimStyle: 'background:rgba(11,59,74,.35);backdrop-filter:none' });
-      card.querySelector('[data-act="sources"]').addEventListener('click', () => { if (performance.now() - openedAt < lockMs) return; const fn = onClose; onClose = null; fn?.('sources'); });
-      card.querySelector('[data-act="again"]').addEventListener('click', () => { if (performance.now() - openedAt < lockMs) return; const fn = opts.onAgain; onClose = null; hideModals(); fn?.(); });
+      card.querySelector('[data-act="sources"]').addEventListener('click', () => { if (isLocked()) { nudgeLocked(); return; } const fn = onClose; onClose = null; fn?.('sources'); });
+      card.querySelector('[data-act="again"]').addEventListener('click', () => { if (isLocked()) { nudgeLocked(); return; } const fn = opts.onAgain; onClose = null; hideModals(); fn?.(); });
     },
 
     showSources(cb) {

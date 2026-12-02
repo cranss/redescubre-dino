@@ -26,7 +26,7 @@
 .stagecard{left:50%;top:50%;transform:translate(-50%,-50%);width:min(980px,86%);display:grid;grid-template-columns:44% 1fr;gap:16px 24px;padding:22px;max-height:calc(100dvh - 20px);overflow:hidden}
 .stagecard .card__chips{grid-column:1/-1}
 .stagecard .card__illu{aspect-ratio:4/3;height:auto;align-self:start}
-.card__txt{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.card__txt{display:flex;flex-direction:column;gap:12px;justify-content:center;position:relative;z-index:1}
 .fin-panel{position:absolute;left:50%;top:calc(var(--safe-t) + 18px);transform:translateX(-50%);width:min(900px,88%);z-index:5}
 .fin-bubble{left:66%;top:34%}
 .fin-btns{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 22px);display:flex;justify-content:space-between;padding:0 calc(var(--pad) + var(--safe-r) + 24px) 0 calc(var(--pad) + var(--safe-l) + 24px)}

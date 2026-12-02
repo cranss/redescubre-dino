@@ -388,7 +388,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   function movePlayer(dt) {
     const pl = S.player;
     let wantRun;
-    if (S.demo) wantRun = steerDemo(); else { input.axis(axis); wantRun = input.running(); }
+    if (S.demo) wantRun = steerDemo(); else { input.axis(axis); cam.applyAxis(axis); wantRun = input.running(); }
     const moving = axis.x || axis.z;
     const run = wantRun && moving && S.energy > 0.02;
     S.energy = Math.max(0, Math.min(1, S.energy + (run ? -0.38 : 0.22) * dt));

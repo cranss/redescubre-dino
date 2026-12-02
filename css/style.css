@@ -36,8 +36,36 @@
 /* Controles del kit visibles en juego; el joystick viejo ya no se usa */
 .touch-ui { display: none !important; }
 
-/* Candado de 3 s en Continuar */
-.btn.is-locked { opacity: .55; pointer-events: none; }
+/* Candado de lectura: se ve (cuenta / estilo apagado) pero el clic queda en el botón. */
+.btn.is-locked {
+  opacity: .72;
+  cursor: not-allowed;
+  filter: saturate(.55) brightness(.95);
+}
+.btn.is-locked[data-wait]::after {
+  content: attr(data-wait);
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  margin-left: .4em;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--teal-deep);
+  font-variant-numeric: tabular-nums;
+  font-size: .8em;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--teal-deep);
+}
+.btn.is-nudge { animation: locknudge .28s ease; }
+@keyframes locknudge {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+html.ui-reduce-motion .btn.is-nudge { animation: none; }
+
+/* El elenco de sprites no debe tapar Continuar en ventanas bajas. */
+.card .btn { position: relative; z-index: 2; }
 
 /* Toast de evolución (z 70) */
 .toast {

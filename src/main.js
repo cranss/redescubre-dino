@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { resolveQuality, presetFor, saveQuality } from './engine/quality.js';
 import { createRenderer, addLights, createSky } from './engine/renderer.js';
-import { createFollowCamera } from './engine/camera.js';
+import { createFollowCamera, bindOrbit } from './engine/camera.js';
 import { createInput } from './engine/input.js';
 import { bindKitControls } from './engine/touch.js';
 import { createBlobShadows } from './engine/blobShadows.js';
@@ -44,6 +44,9 @@ async function boot() {
   try { data.sprites = await (await fetch('ui/sprites/sprites.json', { cache: 'no-cache' })).json(); } catch { data.sprites = { sprites: [] }; }
   const ui = createUI(app, data);
   const touch = bindKitControls(ui.root, input);
+  bindOrbit(cam, renderer.domElement, {
+    isActive: () => document.body.dataset.screen === 'play' && !ui.cardOpen()
+  });
   const game = createGame({
     data, scene, camera, cam, lights, sky, blob, ui, input,
     getPreset: () => preset,
