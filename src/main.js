@@ -14,7 +14,7 @@ import { resolveQuality, presetFor, saveQuality } from './engine/quality.js';
 import { createRenderer, addLights, createSky } from './engine/renderer.js';
 import { createFollowCamera } from './engine/camera.js';
 import { createInput } from './engine/input.js';
-import { createTouchControls } from './engine/touch.js';
+import { bindKitControls } from './engine/touch.js';
 import { createBlobShadows } from './engine/blobShadows.js';
 import { installAudioUnlock, setMuted } from './engine/audio.js';
 import { createUI } from './game/ui.js';
@@ -22,6 +22,9 @@ import { createGame } from './game/game.js';
 
 const params = new URLSearchParams(location.search);
 const app = document.getElementById('app');
+const dev = params.get('dev');
+if (dev) document.documentElement.classList.add('dev-' + dev);
+
 
 async function boot() {
   const q = resolveQuality();
@@ -34,16 +37,18 @@ async function boot() {
   const blob = createBlobShadows(scene);
   const cam = createFollowCamera(camera);
   const input = createInput(window);
-  const ui = createUI(app);
-  const touch = createTouchControls(app, input);
   installAudioUnlock();
 
   const data = await (await fetch('data/stages.json', { cache: 'no-cache' })).json();
+  try { data.copy = await (await fetch('data/copy.es-CL.json', { cache: 'no-cache' })).json(); } catch { data.copy = {}; }
+  const ui = createUI(app, data);
+  const touch = bindKitControls(ui.root, input);
   const game = createGame({
     data, scene, camera, cam, lights, sky, blob, ui, input,
     getPreset: () => preset,
     opts: { demo: params.get('demo') === '1', seed: Number(params.get('seed')) || undefined }
   });
+  ui.bindPause(() => game.api.setPaused(true), () => game.api.setPaused(false));
 
   // calidad en caliente (toggle o baja automática): sombras reales ↔ blob
   function applyQuality(next) {
@@ -86,7 +91,7 @@ async function boot() {
     requestAnimationFrame(frame);
   }
 
-  window.__dino = { ...game.api, applyQuality, renderer, scene, camera, cam, touch };
+  window.__dino = { ...game.api, applyQuality, renderer, scene, camera, cam, touch, ui };
   const shot = params.get('shot');
   const stage = Number(params.get('stage'));
   if (shot === 'play') { game.api.skipToStage(0); game.api.setDemo(true); }
@@ -94,7 +99,10 @@ async function boot() {
   else if (shot === 'escape') { game.api.skipToStage(2); game.api.setDemo(true); setTimeout(() => { game.api.forceEscape(); setTimeout(() => ui.close(true), 600); }, 800); }
   else if (shot === 'coast') { game.api.skipToStage(2); game.api.setDemo(false); }
   else if (shot === 'sources') game.api.sources();
-  else if (shot === 'ending') game.api.ending();
+  else if (shot === 'ending' || shot === 'final') game.api.final();
+  else if (shot === 'dato') game.api.dato();
+  else if (shot === 'howto') game.api.howto();
+  else if (shot === 'title') game.api.start();
   else if (Number(params.get('skip')) >= 1) game.api.skipToStage(Number(params.get('skip')) - 1);
   else if (stage >= 1) { game.api.showIntro(stage - 1); }
   else game.api.start();

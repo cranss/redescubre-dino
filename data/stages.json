@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "_nota": "Contenido según Xditor (/team/dino-gallina/story: species-list, GDD-content, sources). Nada marcado como no verificado se muestra en pantalla como hecho. Los textos de tarjeta son los del GDD (≤25 palabras).",
+  "_nota": "Contenido según investigación de Xditor (species-list, GDD-content, sources). Nada marcado como no verificado se muestra en pantalla como hecho. Los textos de tarjeta son los del GDD (≤25 palabras).",
   "settings": {
     "wording": {
       "relation": "Convivió con",
@@ -12,72 +12,96 @@
     "lineageNote": "Un ejemplo de tu linaje, no un abuelo literal."
   },
   "title": {
-    "title": "Dino-Gallina: del Triásico al corral",
-    "subtitle": "Chile Re-Descubre · Congreso Futuro",
+    "title": "Dinastía",
+    "subtitle": "Evolución o extinción",
     "text": "Corre, come y esquiva. ¡Evoluciona antes de que se acabe el tiempo!",
     "button": "Jugar",
-    "sourcesButton": "Fuentes"
+    "sourcesButton": "Fuentes",
+    "footer": "Concurso Chile Re-Descubre",
+    "a11yLabel": "Accesibilidad"
   },
   "sources": {
     "S1": {
       "short": "Botelho et al., 2016, Evolution",
       "ref": "Botelho, J. F., Smith-Paredes, D., Soto-Acuña, S., O'Connor, J., Palma, V., & Vargas, A. O. (2016). Molecular development of fibular reduction in birds and its evolution from dinosaurs. Evolution, 70(3), 543–554.",
-      "doi": "10.1111/evo.12882"
+      "doi": "10.1111/evo.12882",
+      "usedBy": "Dato real"
     },
     "S8": {
       "short": "Novas et al., 2015, Nature",
       "ref": "Novas, F. E., Salgado, L., Suárez, M., Agnolín, F. L., Ezcurra, M. D., Chimento, N. R., de la Cruz, R., Isasi, M. P., Vargas, A. O., & Rubilar-Rogers, D. (2015). An enigmatic plant-eating theropod from the Late Jurassic period of Chile. Nature, 522(7556), 331–334.",
-      "doi": "10.1038/nature14307"
+      "doi": "10.1038/nature14307",
+      "usedBy": "Cameo Chilesaurus"
     },
     "S10": {
       "short": "Martínez et al., 2011, Science",
       "ref": "Martinez, R. N., Sereno, P. C., Alcober, O. A., Colombi, C. E., Renne, P. R., Montañez, I. P., & Currie, B. S. (2011). A basal dinosaur from the dawn of the dinosaur era in southwestern Pangaea. Science, 331(6014), 206–210.",
-      "doi": "10.1126/science.1198467"
+      "doi": "10.1126/science.1198467",
+      "usedBy": "Etapa 1"
     },
     "S12": {
       "short": "Martínez et al., 2012, J. Vertebr. Paleontol.",
       "ref": "Martínez, R. N., Apaldetti, C., Alcober, O. A., Colombi, C. E., Sereno, P. C., Fernandez, E., Malnis, P. S., Correa, G. A., & Abelin, D. (2012). Vertebrate succession in the Ischigualasto Formation. Journal of Vertebrate Paleontology, 32(sup1), 10–30.",
-      "doi": "10.1080/02724634.2013.818546"
+      "doi": "10.1080/02724634.2013.818546",
+      "usedBy": "Etapa 1 · amenazas"
     },
     "S14": {
       "short": "Rauhut et al., 2018, PeerJ",
       "ref": "Rauhut, O. W. M., Foth, C., & Tischlinger, H. (2018). The oldest Archaeopteryx (Theropoda: Avialiae): A new specimen from the Kimmeridgian/Tithonian boundary of Schamhaupten, Bavaria. PeerJ, 6, e4191.",
-      "doi": "10.7717/peerj.4191"
+      "doi": "10.7717/peerj.4191",
+      "usedBy": "Fuentes (edad de Archaeopteryx)"
     },
     "S15": {
       "short": "Foth et al., 2014, Nature",
       "ref": "Foth, C., Tischlinger, H., & Rauhut, O. W. M. (2014). New specimen of Archaeopteryx provides insights into the evolution of pennaceous feathers. Nature, 511(7507), 79–82.",
-      "doi": "10.1038/nature13467"
+      "doi": "10.1038/nature13467",
+      "usedBy": "Etapa 2"
     },
     "S21": {
       "short": "Field et al., 2020, Nature",
       "ref": "Field, D. J., Benito, J., Chen, A., Jagt, J. W. M., & Ksepka, D. T. (2020). Late Cretaceous neornithine from Europe illuminates the origins of crown birds. Nature, 579(7799), 397–401.",
-      "doi": "10.1038/s41586-020-2096-0"
+      "doi": "10.1038/s41586-020-2096-0",
+      "usedBy": "Etapa 3"
     },
     "S23": {
       "short": "Schulte et al., 2010, Science",
       "ref": "Schulte, P., Alegret, L., Arenillas, I., et al. (2010). The Chicxulub asteroid impact and mass extinction at the Cretaceous–Paleogene boundary. Science, 327(5970), 1214–1218.",
-      "doi": "10.1126/science.1177265"
+      "doi": "10.1126/science.1177265",
+      "usedBy": "Etapa 3"
     },
     "S25": {
       "short": "Hull et al., 2020, Science",
       "ref": "Hull, P. M., Bornemann, A., Penman, D. E., et al. (2020). On impact and volcanism across the Cretaceous–Paleogene boundary. Science, 367(6475), 266–272.",
-      "doi": "10.1126/science.aay5055"
+      "doi": "10.1126/science.aay5055",
+      "usedBy": "Etapa 3 · volcanes del Decán (fondo)"
     },
     "S27": {
       "short": "Field et al., 2018, Current Biology",
       "ref": "Field, D. J., Bercovici, A., Berv, J. S., Dunn, R., Fastovsky, D. E., Lyson, T. R., Vajda, V., & Gauthier, J. A. (2018). Early evolution of modern birds structured by global forest collapse at the end-Cretaceous mass extinction. Current Biology, 28(11), 1825–1831.",
-      "doi": "10.1016/j.cub.2018.04.062"
+      "doi": "10.1016/j.cub.2018.04.062",
+      "usedBy": "Etapa 3"
     },
     "S29": {
       "short": "Peters et al., 2022, PNAS",
       "ref": "Peters, J., Lebrasseur, O., Irving-Pease, E. K., et al. (2022). The biocultural origins and dispersal of domestic chickens. Proceedings of the National Academy of Sciences, 119(24), e2121978119.",
-      "doi": "10.1073/pnas.2121978119"
+      "doi": "10.1073/pnas.2121978119",
+      "usedBy": "Etapa 4"
     },
     "W3": {
       "short": "MNHN Chile, 2014",
       "ref": "Museo Nacional de Historia Natural. (2014, 9 de mayo). La transición dinosaurio-ave observada en los embriones de pollo.",
-      "url": "https://www.mnhn.gob.cl/noticias/la-transicion-dinosaurio-ave-observada-en-los-embriones-de-pollo"
+      "url": "https://www.mnhn.gob.cl/noticias/la-transicion-dinosaurio-ave-observada-en-los-embriones-de-pollo",
+      "usedBy": "Dato real · contexto"
+    },
+    "S28": {
+      "ref": "Ksepka, D. T., Stidham, T. A., & Williamson, T. E. (2017). Early Paleocene landbird supports rapid phylogenetic and morphological diversification of crown birds after the K–Pg mass extinction. Proceedings of the National Academy of Sciences, 114(30), 8047–8052. https://doi.org/10.1073/pnas.1700188114",
+      "doi": "https://doi.org/10.1073/pnas.1700188114",
+      "usedBy": "Puente"
+    },
+    "S20": {
+      "ref": "Brusatte, S. L., O’Connor, J. K., & Jarvis, E. D. (2015). The origin and diversification of birds. Current Biology, 25(19), R888–R898. https://doi.org/10.1016/j.cub.2015.08.003",
+      "doi": "https://doi.org/10.1016/j.cub.2015.08.003",
+      "usedBy": "Línea evolutiva"
     }
   },
   "stages": [
@@ -156,7 +180,8 @@
           "behavior": "chase",
           "roar": "roar_small",
           "fit": 2.4,
-          "glb": "models/herrerasaurus.glb"
+          "glb": "models/herrerasaurus.glb",
+          "suffix": " · depredador"
         },
         {
           "id": "saurosuchus",
@@ -170,9 +195,20 @@
           "damage": 1,
           "behavior": "chase",
           "roar": "roar_big",
-          "fit": 3
+          "fit": 3,
+          "suffix": " · depredador"
         }
-      ]
+      ],
+      "ui": {
+        "bg": "bg-s1",
+        "portrait": "ui/hud/portrait-s1-eodromaeus.webp",
+        "illustration": "ui/cards/card-s1-eodromaeus.webp",
+        "cardTitle": "Los primeros cazadores",
+        "speciesItalic": true,
+        "sourceChip": "Fuente: Martínez et al., 2011, Science",
+        "sourceKey": "S10",
+        "timer": false
+      }
     },
     {
       "id": "etapa-2",
@@ -249,7 +285,8 @@
           "damage": 1,
           "behavior": "chase",
           "roar": "roar_small",
-          "fit": 2
+          "fit": 2,
+          "suffix": " · compartió la isla"
         },
         {
           "id": "compsognathus",
@@ -263,7 +300,8 @@
           "damage": 1,
           "behavior": "chase",
           "roar": "roar_small",
-          "fit": 1.4
+          "fit": 1.4,
+          "suffix": " · compartió la isla"
         }
       ],
       "cameo": {
@@ -274,7 +312,20 @@
           "S8"
         ],
         "enabled": true
-      }
+      },
+      "ui": {
+        "bg": "bg-s2",
+        "portrait": "ui/hud/portrait-s2-archaeopteryx.webp",
+        "illustration": "ui/cards/card-s2-archaeopteryx.webp",
+        "cardTitle": "Plumas, dientes y aleteo",
+        "speciesItalic": true,
+        "sourceChip": "Fuente: Foth et al., 2014, Nature",
+        "sourceKey": "S15",
+        "timer": false
+      },
+      "cardSources": [
+        "S15"
+      ]
     },
     {
       "id": "etapa-3",
@@ -344,7 +395,8 @@
           "damage": 1,
           "behavior": "lurker",
           "roar": "roar_big",
-          "fit": 4.5
+          "fit": 4.5,
+          "suffix": " · depredador"
         }
       ],
       "escape": {
@@ -366,6 +418,16 @@
         "skyHorizon": "#e98a46",
         "ash": true,
         "label": "¡Esquiva el impacto! "
+      },
+      "ui": {
+        "bg": "bg-s3",
+        "portrait": "ui/hud/portrait-s3-asteriornis.webp",
+        "illustration": "ui/cards/card-s3-asteriornis.webp",
+        "cardTitle": "Los que sobreviven",
+        "speciesItalic": true,
+        "sourceChip": "Fuente: Field et al., 2020, Nature",
+        "sourceKey": "S21",
+        "timer": false
       }
     },
     {
@@ -375,7 +437,7 @@
       "bridge": "66 millones de años después: las aves modernas se diversifican.",
       "chips": {
         "period": "Holoceno · hace unos 3.500 años",
-        "place": "actual sudeste asiático"
+        "place": "sudeste asiático"
       },
       "intro": "Hace unos 3.500 años, en el sudeste asiático, los gallos selváticos empiezan a vivir con las personas. Nace la gallina doméstica.",
       "sources": [
@@ -443,9 +505,20 @@
           "damage": 1,
           "behavior": "swoop",
           "roar": "roar_small",
-          "fit": 2.2
+          "fit": 2.2,
+          "suffix": ""
         }
-      ]
+      ],
+      "ui": {
+        "bg": "bg-s4",
+        "portrait": "ui/hud/portrait-s4-gallus.webp",
+        "illustration": "ui/cards/card-s4-gallus.webp",
+        "cardTitle": "La gallina entra en escena",
+        "speciesItalic": false,
+        "sourceChip": "Fuente: Peters et al., 2022, PNAS",
+        "sourceKey": "S29",
+        "timer": false
+      }
     }
   ],
   "ending": {
@@ -462,15 +535,19 @@
     },
     "reveal": {
       "text": "…¡y ahora eres una gallina!",
-      "button": "Continuar"
+      "button": "Continuar",
+      "cluck": "¡Coc, coc!"
     },
     "fact": {
       "kicker": "Dato real: sale del huevo",
-      "text": "Dato real: el embrión de pollo parte con un peroné largo, como el de un dinosaurio. Lo comprobó la U. de Chile.",
+      "text": "El embrión de pollo parte con un peroné largo, como el de un dinosaurio. Lo comprobó la U. de Chile.",
       "sources": [
         "S1",
         "W3"
-      ]
+      ],
+      "sourceChip": "Fuente: Botelho et al., 2016, Evolution",
+      "caption": "Ilustración artística",
+      "label": "peroné"
     },
     "credits": {
       "title": "Créditos",
@@ -478,5 +555,122 @@
       "extra": "Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser",
       "button": "Jugar de nuevo"
     }
+  },
+  "sourcesList": {
+    "verifiedNote": "All from story/sources.md section A (DOI verified in Crossref by Xditor 2026-12-02).",
+    "items": [
+      {
+        "key": "S10",
+        "apa": "Martinez, R. N., Sereno, P. C., Alcober, O. A., Colombi, C. E., Renne, P. R., Montañez, I. P., & Currie, B. S. (2011). A basal dinosaur from the dawn of the dinosaur era in southwestern Pangaea. Science, 331(6014), 206–210. https://doi.org/10.1126/science.1198467",
+        "doi": "https://doi.org/10.1126/science.1198467",
+        "usedBy": "Etapa 1",
+        "short": "Martínez et al., 2011, Science",
+        "verified": true
+      },
+      {
+        "key": "S12",
+        "apa": "Martínez, R. N., Apaldetti, C., Alcober, O. A., Colombi, C. E., Sereno, P. C., Fernandez, E., Malnis, P. S., Correa, G. A., & Abelin, D. (2012). Vertebrate succession in the Ischigualasto Formation. Journal of Vertebrate Paleontology, 32(sup1), 10–30. https://doi.org/10.1080/02724634.2013.818546",
+        "doi": "https://doi.org/10.1080/02724634.2013.818546",
+        "usedBy": "Etapa 1 · amenazas",
+        "short": "Martínez et al., 2012, J. Vertebr. Paleontol.",
+        "verified": true
+      },
+      {
+        "key": "S15",
+        "apa": "Foth, C., Tischlinger, H., & Rauhut, O. W. M. (2014). New specimen of Archaeopteryx provides insights into the evolution of pennaceous feathers. Nature, 511(7507), 79–82. https://doi.org/10.1038/nature13467",
+        "doi": "https://doi.org/10.1038/nature13467",
+        "usedBy": "Etapa 2",
+        "short": "Foth et al., 2014, Nature",
+        "verified": true
+      },
+      {
+        "key": "S14",
+        "apa": "Rauhut, O. W. M., Foth, C., & Tischlinger, H. (2018). The oldest Archaeopteryx (Theropoda: Avialiae): A new specimen from the Kimmeridgian/Tithonian boundary of Schamhaupten, Bavaria. PeerJ, 6, Article e4191. https://doi.org/10.7717/peerj.4191",
+        "doi": "https://doi.org/10.7717/peerj.4191",
+        "usedBy": "Fuentes (edad de Archaeopteryx)",
+        "short": "Rauhut et al., 2018, PeerJ",
+        "verified": true
+      },
+      {
+        "key": "S21",
+        "apa": "Field, D. J., Benito, J., Chen, A., Jagt, J. W. M., & Ksepka, D. T. (2020). Late Cretaceous neornithine from Europe illuminates the origins of crown birds. Nature, 579(7799), 397–401. https://doi.org/10.1038/s41586-020-2096-0",
+        "doi": "https://doi.org/10.1038/s41586-020-2096-0",
+        "usedBy": "Etapa 3",
+        "short": "Field et al., 2020, Nature",
+        "verified": true
+      },
+      {
+        "key": "S27",
+        "apa": "Field, D. J., Bercovici, A., Berv, J. S., Dunn, R., Fastovsky, D. E., Lyson, T. R., Vajda, V., & Gauthier, J. A. (2018). Early evolution of modern birds structured by global forest collapse at the end-Cretaceous mass extinction. Current Biology, 28(11), 1825–1831.e2. https://doi.org/10.1016/j.cub.2018.04.062",
+        "doi": "https://doi.org/10.1016/j.cub.2018.04.062",
+        "usedBy": "Etapa 3",
+        "short": "Field et al., 2018, Current Biology",
+        "verified": true
+      },
+      {
+        "key": "S23",
+        "apa": "Schulte, P., Alegret, L., Arenillas, I., Arz, J. A., Barton, P. J., Bown, P. R., Bralower, T. J., Christeson, G. L., Claeys, P., Cockell, C. S., Collins, G. S., Deutsch, A., Goldin, T. J., Goto, K., Grajales-Nishimura, J. M., Grieve, R. A. F., Gulick, S. P. S., Johnson, K. R., Kiessling, W., . . . Willumsen, P. S. (2010). The Chicxulub asteroid impact and mass extinction at the Cretaceous–Paleogene boundary. Science, 327(5970), 1214–1218. https://doi.org/10.1126/science.1177265",
+        "doi": "https://doi.org/10.1126/science.1177265",
+        "usedBy": "Etapa 3",
+        "short": "Schulte et al., 2010, Science",
+        "verified": true
+      },
+      {
+        "key": "S28",
+        "apa": "Ksepka, D. T., Stidham, T. A., & Williamson, T. E. (2017). Early Paleocene landbird supports rapid phylogenetic and morphological diversification of crown birds after the K–Pg mass extinction. Proceedings of the National Academy of Sciences, 114(30), 8047–8052. https://doi.org/10.1073/pnas.1700188114",
+        "doi": "https://doi.org/10.1073/pnas.1700188114",
+        "usedBy": "Puente",
+        "short": "",
+        "verified": true
+      },
+      {
+        "key": "S29",
+        "apa": "Peters, J., Lebrasseur, O., Irving-Pease, E. K., Paxinos, P. D., Best, J., Smallman, R., Callou, C., Gardeisen, A., Trixl, S., Frantz, L., Sykes, N., Fuller, D. Q., & Larson, G. (2022). The biocultural origins and dispersal of domestic chickens. Proceedings of the National Academy of Sciences, 119(24), Article e2121978119. https://doi.org/10.1073/pnas.2121978119",
+        "doi": "https://doi.org/10.1073/pnas.2121978119",
+        "usedBy": "Etapa 4",
+        "short": "Peters et al., 2022, PNAS",
+        "verified": true
+      },
+      {
+        "key": "S20",
+        "apa": "Brusatte, S. L., O’Connor, J. K., & Jarvis, E. D. (2015). The origin and diversification of birds. Current Biology, 25(19), R888–R898. https://doi.org/10.1016/j.cub.2015.08.003",
+        "doi": "https://doi.org/10.1016/j.cub.2015.08.003",
+        "usedBy": "Línea evolutiva",
+        "short": "",
+        "verified": true
+      },
+      {
+        "key": "S1",
+        "apa": "Botelho, J. F., Smith‐Paredes, D., Soto‐Acuña, S., O'Connor, J., Palma, V., & Vargas, A. O. (2016). Molecular development of fibular reduction in birds and its evolution from dinosaurs. Evolution, 70(3), 543–554. https://doi.org/10.1111/evo.12882",
+        "doi": "https://doi.org/10.1111/evo.12882",
+        "usedBy": "Dato real",
+        "short": "Botelho et al., 2016, Evolution",
+        "verified": true
+      },
+      {
+        "key": "S8",
+        "apa": "Novas, F. E., Salgado, L., Suárez, M., Agnolín, F. L., Ezcurra, M. D., Chimento, N. R., de la Cruz, R., Isasi, M. P., Vargas, A. O., & Rubilar-Rogers, D. (2015). An enigmatic plant-eating theropod from the Late Jurassic period of Chile. Nature, 522(7556), 331–334.",
+        "doi": "https://doi.org/10.1038/nature14307",
+        "usedBy": "Cameo Chilesaurus",
+        "short": "Novas et al., 2015, Nature",
+        "verified": true
+      },
+      {
+        "key": "S25",
+        "apa": "Hull, P. M., Bornemann, A., Penman, D. E., et al. (2020). On impact and volcanism across the Cretaceous–Paleogene boundary. Science, 367(6475), 266–272.",
+        "doi": "https://doi.org/10.1126/science.aay5055",
+        "usedBy": "Etapa 3 · volcanes del Decán (fondo)",
+        "short": "Hull et al., 2020, Science",
+        "verified": true
+      },
+      {
+        "key": "W3",
+        "apa": "Museo Nacional de Historia Natural. (2014, 9 de mayo). La transición dinosaurio-ave observada en los embriones de pollo.",
+        "doi": "https://www.mnhn.gob.cl/noticias/la-transicion-dinosaurio-ave-observada-en-los-embriones-de-pollo",
+        "usedBy": "Dato real · contexto",
+        "short": "MNHN Chile, 2014",
+        "verified": false
+      }
+    ]
   }
 }

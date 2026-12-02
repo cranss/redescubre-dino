@@ -1,0 +1,7 @@
+Baloo 2 (Ek Type) and Nunito (Vernon Adams / Jacques Le Bailly) are licensed under the
+SIL Open Font License 1.1 (https://openfontlicense.org). Files here are Latin-subset,
+variable-weight conversions (woff2) and may be redistributed with the game.
+
+Full license text is bundled:
+  OFL-Baloo2.txt
+  OFL-Nunito.txt

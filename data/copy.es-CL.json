@@ -1,0 +1,73 @@
+{
+  "_note": "All on-screen strings (Chilean Spanish, tú, no voseo). Render as LIVE HTML text. lang=es-CL. Never 'enemigo', never 'hueco'.",
+  "title": {
+    "wordmark": "Dinastía",
+    "subtitle": "Evolución o extinción",
+    "play": "Jugar",
+    "sources": "Fuentes",
+    "a11yLabel": "Accesibilidad",
+    "footer": "Concurso Chile Re-Descubre",
+    "_source": "Title text from Cranss via Xditor 2026-12-02 11:10; pending Cranss's visual OK on previews"
+  },
+  "howto": {
+    "title": "Cómo jugar",
+    "text": "Corre, come y esquiva. ¡Evoluciona antes de que se acabe el tiempo!",
+    "move": "Mueve",
+    "jump": "Salta o aletea",
+    "keys": "Flechas o WASD",
+    "space": "Espacio",
+    "go": "¡Vamos!"
+  },
+  "hud": {
+    "points": "puntos",
+    "stageBadge": "Etapa {n} de 4",
+    "timerUnit": "s",
+    "threatHeader": "Amenaza",
+    "threatSuffix": " · depredador",
+    "pause": "Pausa",
+    "jump": "Saltar",
+    "caption": "Ilustración / reconstrucción artística",
+    "evolution": "¡Evolución!",
+    "lineageNote": "Un ejemplo de tu linaje, no un abuelo literal.",
+    "livesLabel": "Vidas",
+    "pointsGain": [
+      "+10",
+      "+25",
+      "+50"
+    ],
+    "_notes": "Timer chip is OPTIONAL (Xditor/Cranss: no 60 s global countdown; per-stage only, Geón can hide it). Stage badge shows n de 4."
+  },
+  "continue": "Continuar",
+  "bridge": {
+    "text": "66 millones de años después: las aves modernas se diversifican.",
+    "_chars": "black screen, 3 s, cream text"
+  },
+  "final": {
+    "line1": "¡Felicitaciones! Te convertirás en la criatura más poderosa del universo…",
+    "silenceMs": 1000,
+    "line2": "…¡y ahora eres una gallina!",
+    "cluck": "¡Coc, coc!",
+    "seeFact": "Ver el dato real",
+    "again": "Jugar de nuevo"
+  },
+  "datoReal": {
+    "badge": "Dato real: sale del huevo",
+    "text": "El embrión de pollo parte con un peroné largo, como el de un dinosaurio. Lo comprobó la U. de Chile.",
+    "label": "peroné",
+    "sourceChip": "Fuente: Botelho et al., 2016, Evolution",
+    "caption": "Ilustración artística",
+    "seeSources": "Ver fuentes",
+    "again": "Jugar de nuevo",
+    "_note": "Badge and body text per Xditor 2026-12-02 11:35. Label «peroné» is live and must point at the orange fibula in the hind leg."
+  },
+  "sourcesScreen": {
+    "title": "Fuentes",
+    "intro": "Cada dato del juego tiene su fuente. Toca para abrir el artículo.",
+    "copy": "Copiar",
+    "open": "Abrir DOI",
+    "credits": "Investigación del Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias, Universidad de Chile.",
+    "qrNote": "QR al documento completo de fuentes (por definir)",
+    "back": "Volver",
+    "verified": "verificado"
+  }
+}

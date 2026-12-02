@@ -1,102 +1,488 @@
 /**
- * UI en DOM (la reemplaza / viste Botdolf): tarjetas de texto (título, intro
- * de etapa, muerte, final) y HUD (puntos, vidas, energía, tiempo).
- * Tarjeta: Enter / Espacio / tocar en cualquier parte la cierra.
+ * UI del kit Dinastía v1.1 (Botdolf). Todo el texto es HTML vivo, sale de
+ * data/copy.es-CL.json, data/stages.json y data/sourcesList. Nunca se hornea.
  */
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clean = (s) => String(s ?? '').replace(/\s*\[VERIFICAR[^\]]*\]/gi, '').trim();
+const $ = (el, sel) => el.querySelector(sel);
 
-export function createUI(root) {
-  const hud = document.createElement('div');
-  hud.className = 'hud is-hidden';
+const I = {
+  play: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path fill="currentColor" d="M14 8L40 24L14 40Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
+  book: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path fill="currentColor" d="M4 10C11 7 18 8 23 12V40C18 36 11 35 4 38Z"/><path fill="currentColor" d="M44 10C37 7 30 8 25 12V40C30 36 37 35 44 38Z"/></svg>',
+  a11y: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><g fill="currentColor"><circle cx="24" cy="9" r="4.5"/><path d="M8 17H40V22H29.5V28L34 42H28.5L24 32L19.5 42H14L18.5 28V22H8Z"/></g></svg>',
+  pause: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><g fill="currentColor"><rect x="11" y="9" width="9" height="30" rx="3"/><rect x="28" y="9" width="9" height="30" rx="3"/></g></svg>',
+  jump: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path fill="currentColor" d="M24 6L40 24H30V42H18V24H8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  check: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path d="M10 25L20 35L38 13" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  refresh: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path d="M38 24A14 14 0 1 1 30 11.5" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path fill="currentColor" d="M26 4L40 8L32 20Z"/></svg>',
+  external: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path d="M20 10H10a3 3 0 0 0-3 3v25a3 3 0 0 0 3 3h25a3 3 0 0 0 3-3V28M28 7h13v13M41 7L22 26" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  copy: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><rect x="14" y="14" width="26" height="28" rx="4" stroke="currentColor" stroke-width="4"/><path d="M34 10V8a3 3 0 0 0-3-3H11a3 3 0 0 0-3 3v26a3 3 0 0 0 3 3h3" stroke="currentColor" stroke-width="4"/></svg>',
+  bone: '<img src="ui/svg/icon-bone.svg" alt="" width="30" height="30">',
+  hourglass: '<img src="ui/svg/icon-hourglass.svg" alt="" width="30" height="30">',
+  eggFull: '<img src="ui/svg/icon-egg-full.svg" alt="" width="34" height="34">',
+  eggEmpty: '<img src="ui/svg/icon-egg-empty.svg" alt="" width="34" height="34">',
+  close: '<img src="ui/svg/icon-close.svg" alt="" width="28" height="28">'
+};
+
+export function createUI(root, data = {}) {
+  const copy = data.copy || {};
+  const tCopy = copy.title || {};
+  const hCopy = copy.hud || {};
+  const dCopy = copy.datoReal || {};
+  const sCopy = copy.sourcesScreen || {};
+  const fCopy = copy.final || {};
+  const howCopy = copy.howto || {};
+
+  const ui = document.createElement('div');
+  ui.className = 'ui-root';
+  ui.dataset.screen = 'title';
+  document.body.dataset.screen = 'title';
+  ui.innerHTML = `
+    <div class="kit-screen screen title" data-role="screen" hidden></div>
+    <div class="dim is-hidden" data-role="dim"></div>
+    <article class="card is-hidden" data-role="card" role="dialog" aria-modal="true"></article>
+    <div class="hud is-hidden" data-role="hud"></div>
+    <div class="toast is-hidden" data-role="toast"></div>
+    <div class="a11y-panel is-hidden" data-role="a11y" hidden></div>
+    <div class="pause-panel is-hidden" data-role="pause" hidden></div>
+  `;
+  root.appendChild(ui);
+  const screen = $(ui, '[data-role="screen"]');
+  const dim = $(ui, '[data-role="dim"]');
+  const card = $(ui, '[data-role="card"]');
+  const hud = $(ui, '[data-role="hud"]');
+  const toast = $(ui, '[data-role="toast"]');
+  const a11y = $(ui, '[data-role="a11y"]');
+  const pause = $(ui, '[data-role="pause"]');
+
   hud.innerHTML = `
-    <div class="hud__stage"><b class="hud__title"></b><span class="hud__species"></span></div>
-    <div class="hud__goal"><span class="hud__label"></span><div class="bar"><i class="bar__fill hud__progress"></i></div></div>
-    <div class="hud__row"><span class="hud__lives"></span><span class="hud__score"></span><span class="hud__time"></span></div>
-    <div class="hud__stamina"><span>Energía</span><div class="bar bar--thin"><i class="bar__fill hud__energy"></i></div></div>`;
-  const opts = document.createElement('div');
-  opts.className = 'opts';
-  opts.innerHTML = '<button type="button" class="opt opt--quality"></button><button type="button" class="opt opt--sound"></button>';
-  const card = document.createElement('div');
-  card.className = 'card is-hidden';
-  card.innerHTML = '<div class="card__box"><p class="card__kicker"></p><h1 class="card__title"></h1><div class="card__chips"></div><p class="card__text"></p><p class="card__extra"></p><p class="card__note"></p><div class="card__src"></div><div class="card__btns"><button type="button" class="card__btn card__btn--2"></button><button type="button" class="card__btn card__btn--1"></button></div><p class="card__hint"></p></div>';
-  const banner = document.createElement('div');
-  banner.className = 'banner is-hidden';
-  root.append(hud, opts, card, banner);
+    <div class="hud-top">
+      <span class="chip hud-points">${I.bone}<span data-hud="points">0</span></span>
+      <div class="meter" style="--p:0">
+        <div class="meter__portrait" data-hud="portrait" style="background-image:url(ui/hud/portrait-s1-eodromaeus.webp)"></div>
+        <div class="meter__bar">
+          <div class="meter__fill"></div>
+          <i class="meter__notch"></i><i class="meter__notch"></i><i class="meter__notch"></i>
+          <div class="meter__branches" aria-hidden="true"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18" height="18" fill="none" aria-hidden="true"><path fill="currentColor" d="M24 3L35 18H29L38 31H27V43H21V31H10L19 18H13Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18" height="18" fill="none" aria-hidden="true"><path fill="currentColor" d="M24 3L35 18H29L38 31H27V43H21V31H10L19 18H13Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18" height="18" fill="none" aria-hidden="true"><path fill="currentColor" d="M24 3L35 18H29L38 31H27V43H21V31H10L19 18H13Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18" height="18" fill="none" aria-hidden="true"><path fill="currentColor" d="M24 3L35 18H29L38 31H27V43H21V31H10L19 18H13Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
+        </div>
+      </div>
+      <span class="chip chip--orange hud-timer" data-hud="timer-wrap" hidden>${I.hourglass}<span data-hud="timer">0 s</span></span>
+      <button class="rbtn rbtn--a11y a11y" type="button" data-act="a11y" aria-label="${esc(tCopy.a11yLabel || 'Accesibilidad')}">${I.a11y}</button>
+    </div>
+    <div class="hud-sub">
+      <span class="badge-stage" data-hud="badge">Etapa 1 de 4</span>
+      <div class="eggs" data-hud="eggs"></div>
+    </div>
+    <div class="ctrl-left">
+      <div class="dpad" role="application" aria-label="${esc(howCopy.move || 'Mover')}">
+        <img class="dpad__base" src="ui/hud/dpad-base.svg" alt="">
+        <img class="dpad__knob" src="ui/hud/dpad-knob.svg" alt="">
+      </div>
+      <button class="rbtn rbtn--pause" type="button" data-act="pause" aria-label="${esc(hCopy.pause || 'Pausa')}">${I.pause}</button>
+    </div>
+    <div class="ctrl-right">
+      <button class="rbtn rbtn--jump" type="button" data-act="jump" aria-label="${esc(hCopy.jump || 'Saltar')}">${I.jump}</button>
+    </div>
+    <div class="threat is-hidden" data-hud="threat">
+      <div class="threat__edge"><img src="ui/hud/threat-edge-arrow.svg" alt=""></div>
+      <div class="threat__label ring">
+        <span class="threat__hdr">${esc(hCopy.threatHeader || 'Amenaza')}</span>
+        <span class="threat__name" data-hud="threat-name"></span>
+      </div>
+    </div>
+  `;
 
-  const $ = (el, sel) => el.querySelector(sel);
+  a11y.innerHTML = `
+    <h2>${esc(tCopy.a11yLabel || 'Accesibilidad')}</h2>
+    <div class="a11y-row"><span>Menos movimiento</span><button class="btn btn--sm" type="button" data-a11y="motion">No</button></div>
+    <div class="a11y-row"><span>Calidad</span><button class="btn btn--sm" type="button" data-a11y="quality">Alta</button></div>
+    <div class="a11y-row"><span>Sonido</span><button class="btn btn--sm" type="button" data-a11y="sound">Sí</button></div>
+    <button class="btn btn--primary btn--block" type="button" data-act="a11y-close" style="margin-top:12px">Cerrar</button>
+  `;
+  pause.innerHTML = `
+    <h2>${esc(hCopy.pause || 'Pausa')}</h2>
+    <button class="btn btn--primary btn--block" type="button" data-act="resume" style="margin-top:8px">Continuar</button>
+  `;
+
   let onClose = null;
   let openedAt = 0;
-  let lockMs = 350;
-  let onSecondary = null;
-  const btn1 = card.querySelector('.card__btn--1');
-  const btn2 = card.querySelector('.card__btn--2');
+  let lockMs = 0;
   let lockTimer = 0;
-  const close = (force = false) => {
-    if (card.classList.contains('is-hidden') || (force !== true && performance.now() - openedAt < lockMs)) return false;
-    card.classList.add('is-hidden');
-    const fn = onClose; onClose = null;
-    fn?.();
-    return true;
-  };
-  // tocar en cualquier parte sigue; el botón secundario (Fuentes) no cierra
-  card.addEventListener('click', (e) => { if (e.target.closest('.card__btn--2')) { e.stopPropagation(); onSecondary?.(); return; } close(); });
-  card.addEventListener('touchend', (e) => { if (e.target.closest('.card__btn--2')) return; e.preventDefault(); close(); }, { passive: false });
-  let bannerTimer = 0;
+  let toastTimer = 0;
+  let current = 'title';
+  let reduceMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) document.documentElement.classList.add('ui-reduce-motion');
+  const optionFns = { quality: null, sound: null };
+  let pauseCb = { on: null, off: null };
 
-  return {
-    cardOpen: () => !card.classList.contains('is-hidden'),
-    close,
-    showCard({ kicker = '', title = '', chips = [], text = '', extra = '', note = '', sources = [], button = 'Continuar', secondary = null, variant = '', lock = 350, hint = null }, cb) {
-      $(card, '.card__kicker').textContent = kicker;
-      $(card, '.card__title').textContent = title;
-      const chipsEl = $(card, '.card__chips');
-      chipsEl.replaceChildren(...chips.filter(Boolean).map((c) => { const b = document.createElement('span'); b.className = 'chip'; b.textContent = c; return b; }));
-      $(card, '.card__text').textContent = text;
-      $(card, '.card__extra').innerHTML = esc(extra).replace(/\n/g, '<br>');
-      $(card, '.card__note').textContent = note;
-      const srcEl = $(card, '.card__src');
-      srcEl.replaceChildren(...sources.map((c) => { const b = document.createElement('span'); b.className = 'chip chip--src'; b.textContent = `Fuente: ${c}`; return b; }));
-      btn1.textContent = button;
-      btn2.textContent = secondary?.label || '';
-      btn2.classList.toggle('is-hidden', !secondary);
-      onSecondary = secondary?.onClick || null;
-      $(card, '.card__hint').textContent = hint ?? (matchMedia('(pointer: coarse)').matches ? 'Toca para seguir' : 'Enter o clic para seguir');
-      card.dataset.variant = variant;
-      card.classList.remove('is-hidden');
-      openedAt = performance.now();
-      lockMs = lock;
-      btn1.classList.toggle('is-locked', lock > 1000);
-      clearTimeout(lockTimer);
-      if (lock > 1000) lockTimer = setTimeout(() => btn1.classList.remove('is-locked'), lock);
-      onClose = cb;
-    },
-    showHud(v) { hud.classList.toggle('is-hidden', !v); },
-    setStage(stage, n = 4) {
-      $(hud, '.hud__title').textContent = `${stage.title} de ${n} · ${stage.name}`;
-      $(hud, '.hud__species').textContent = stage.chips?.period || '';
-    },
-    update({ label, progress, lives, maxLives, score, time, energy }) {
-      $(hud, '.hud__label').textContent = label;
-      $(hud, '.hud__progress').style.transform = `scaleX(${Math.max(0, Math.min(1, progress))})`;
-      $(hud, '.hud__lives').textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, maxLives - lives));
-      $(hud, '.hud__score').textContent = `Puntaje ${score}`;
-      $(hud, '.hud__time').textContent = `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
-      $(hud, '.hud__energy').style.transform = `scaleX(${Math.max(0, Math.min(1, energy))})`;
-    },
-    banner(text, ms = 1200) {
-      banner.textContent = text;
-      banner.classList.remove('is-hidden');
-      clearTimeout(bannerTimer);
-      bannerTimer = setTimeout(() => banner.classList.add('is-hidden'), ms);
-    },
-    bindOptions({ quality, sound }) {
-      const q = $(opts, '.opt--quality');
-      const s = $(opts, '.opt--sound');
-      const paint = () => { q.textContent = `Calidad: ${quality.get() === 'high' ? 'Alta' : 'Baja'}`; s.textContent = sound.get() ? 'Sonido: Sí' : 'Sonido: No'; };
-      q.addEventListener('click', (e) => { e.stopPropagation(); quality.toggle(); paint(); });
-      s.addEventListener('click', (e) => { e.stopPropagation(); sound.toggle(); paint(); });
-      paint();
-      return paint;
+  const setScreen = (name) => {
+    current = name;
+    ui.dataset.screen = name; document.body.dataset.screen = name;
+  };
+
+  const hideModals = () => {
+    card.classList.add('is-hidden');
+    dim.classList.add('is-hidden');
+    screen.style.background = '';
+    screen.hidden = true;
+    screen.classList.add('is-hidden');
+    a11y.classList.add('is-hidden'); a11y.hidden = true;
+    pause.classList.add('is-hidden'); pause.hidden = true;
+  };
+
+  const openLock = (ms, btn) => {
+    openedAt = performance.now();
+    lockMs = ms || 0;
+    clearTimeout(lockTimer);
+    if (btn) {
+      btn.classList.toggle('is-locked', lockMs > 1000);
+      if (lockMs > 1000) lockTimer = setTimeout(() => btn.classList.remove('is-locked'), lockMs);
     }
   };
+
+  const prefetchBg = (bg) => {
+    if (!bg) return;
+    const land = `ui/bg/${bg}-1920x1080.webp`;
+    const port = `ui/bg/${bg}-1170x2532.webp`;
+    [land, port].forEach((href) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'image'; l.href = href; document.head.appendChild(l); });
+  };
+
+  const showKitScreen = (cls, html) => {
+    hideModals();
+    hud.classList.add('is-hidden');
+    screen.style.background = '';
+    screen.className = `kit-screen screen ${cls}`;
+    screen.innerHTML = html;
+    screen.hidden = false;
+    screen.classList.remove('is-hidden');
+    dim.classList.add('is-hidden');
+  };
+
+  const showOverlayCard = (cls, html, { lock = 0, bg = '', dimStyle = '' } = {}) => {
+    hideModals();
+    if (bg) {
+      screen.style.background = '';
+      screen.className = `kit-screen screen ${bg}`;
+      screen.innerHTML = dimStyle
+        ? `<div class="dim" style="${dimStyle}"></div>`
+        : '<div class="dim"></div>';
+      screen.hidden = false;
+      screen.classList.remove('is-hidden');
+    } else {
+      screen.hidden = true;
+      screen.classList.add('is-hidden');
+      dim.classList.remove('is-hidden');
+    }
+    card.className = `card ${cls}`;
+    card.innerHTML = html;
+    card.classList.remove('is-hidden');
+    openLock(lock, card.querySelector('.btn--primary, .cont, [data-act="continue"]'));
+  };
+
+  const api = {
+    root: ui,
+    cardOpen() { if (current === 'play') return false; return !card.classList.contains('is-hidden') || (screen && !screen.hidden); },
+    close(force = false) {
+      if (!force && performance.now() - openedAt < lockMs) return false;
+      hideModals();
+      const cb = onClose; onClose = null;
+      cb?.();
+      return true;
+    },
+    showHud(v) {
+      hud.classList.toggle('is-hidden', !v);
+      if (v) { setScreen('play'); hideModals(); hud.classList.remove('is-hidden'); }
+    },
+    setStage(stage, n = 4) {
+      const i = (stage.n || 1);
+      const badge = hCopy.stageBadge ? hCopy.stageBadge.replace('{n}', String(i)) : `Etapa ${i} de ${n}`;
+      const el = $(hud, '[data-hud="badge"]');
+      if (el) el.textContent = badge;
+      const port = stage.ui?.portrait || `ui/hud/portrait-s${i}-eodromaeus.webp`;
+      const p = $(hud, '[data-hud="portrait"]');
+      if (p) p.style.backgroundImage = `url(${port})`;
+      prefetchBg(stage.ui?.bg);
+    },
+    update({ label, progress, lives, maxLives, score, time, energy, timer } = {}) {
+      const pts = $(hud, '[data-hud="points"]');
+      if (pts) pts.textContent = score ?? 0;
+      const meter = $(hud, '.meter');
+      if (meter != null && progress != null) {
+        meter.style.setProperty('--p', String(Math.max(0, Math.min(1, progress))));
+        const fill = $(hud, '.meter__fill');
+        if (fill) fill.style.width = `calc((100% - 6px) * ${Math.max(0, Math.min(1, progress))})`;
+      }
+      const eggs = $(hud, '[data-hud="eggs"]');
+      if (eggs && lives != null) {
+        const max = maxLives ?? 3;
+        eggs.innerHTML = Array.from({ length: max }, (_, i) => (i < lives ? I.eggFull : I.eggEmpty)).join('');
+      }
+      const wrap = $(hud, '[data-hud="timer-wrap"]');
+      if (wrap) {
+        if (timer == null || timer === false) wrap.hidden = true;
+        else {
+          wrap.hidden = false;
+          const sec = typeof timer === 'number' ? timer : timer.seconds;
+          $(hud, '[data-hud="timer"]').textContent = `${Math.max(0, Math.ceil(sec))} ${hCopy.timerUnit || 's'}`;
+          wrap.classList.toggle('is-pulse', sec <= 5);
+        }
+      }
+    },
+    setThreat({ name, suffix = '', visible = false, rot = 0 } = {}) {
+      const el = $(hud, '[data-hud="threat"]');
+      if (!el) return;
+      el.classList.toggle('is-hidden', !visible);
+      if (visible) {
+        el.style.setProperty('--rot', `${rot}deg`);
+        $(hud, '[data-hud="threat-name"]').innerHTML = `<i>${esc(name)}</i>${suffix ? `<span>${esc(suffix)}</span>` : ''}`;
+      }
+    },
+    banner(text, ms = 1500) {
+      toast.textContent = clean(text);
+      toast.classList.remove('is-hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('is-hidden'), ms);
+    },
+    floatPoints(x, y, text = '+10') {
+      const el = document.createElement('div');
+      el.className = 'float-points';
+      el.textContent = text;
+      el.style.left = `${x}px`; el.style.top = `${y}px`;
+      ui.appendChild(el);
+      setTimeout(() => el.remove(), 450);
+    },
+    bindOptions({ quality, sound }) {
+      optionFns.quality = quality;
+      optionFns.sound = sound;
+      const paint = () => {
+        const q = $(a11y, '[data-a11y="quality"]');
+        const s = $(a11y, '[data-a11y="sound"]');
+        const m = $(a11y, '[data-a11y="motion"]');
+        if (q && quality) q.textContent = quality.get() === 'high' ? 'Alta' : 'Baja';
+        if (s && sound) s.textContent = sound.get() ? 'Sí' : 'No';
+        if (m) m.textContent = reduceMotion ? 'Sí' : 'No';
+      };
+      a11y.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-a11y]');
+        if (!b) return;
+        const k = b.dataset.a11y;
+        if (k === 'quality') quality?.toggle();
+        if (k === 'sound') sound?.toggle();
+        if (k === 'motion') {
+          reduceMotion = !reduceMotion;
+          document.documentElement.classList.toggle('ui-reduce-motion', reduceMotion);
+          if (data.settings) data.settings.reduceMotion = reduceMotion;
+        }
+        paint();
+      });
+      paint();
+      return paint;
+    },
+    bindPause(on, off) { pauseCb = { on, off }; },
+    isReducedMotion() { return reduceMotion; },
+
+    showTitle({ onPlay, onSources } = {}) {
+      setScreen('title');
+      onClose = onPlay;
+      showKitScreen('title', `
+        <img class="wordmark" src="ui/wordmark/wordmark-dinastia.svg" alt="${esc(tCopy.wordmark || 'Dinastía')} — ${esc(tCopy.subtitle || 'Evolución o extinción')}">
+        <div class="stack">
+          <button class="btn btn--primary btn--block" type="button" data-act="play">${I.play}${esc(tCopy.play || 'Jugar')}</button>
+          <button class="btn btn--block" type="button" data-act="sources">${I.book}${esc(tCopy.sources || 'Fuentes')}</button>
+        </div>
+        <button class="rbtn rbtn--a11y a11y" type="button" data-act="a11y" aria-label="${esc(tCopy.a11yLabel || 'Accesibilidad')}">${I.a11y}</button>
+        <div class="foot">${esc(tCopy.footer || 'Concurso Chile Re-Descubre')}</div>
+      `);
+      screen.querySelector('[data-act="play"]').addEventListener('click', () => api.close(true));
+      screen.querySelector('[data-act="sources"]').addEventListener('click', () => onSources?.());
+      openLock(0);
+    },
+
+    showHowto(cb) {
+      setScreen('howto');
+      onClose = cb;
+      showOverlayCard('howto', `
+        <h2 class="card__species">${esc(howCopy.title || 'Cómo jugar')}</h2>
+        <p class="card__body">${esc(howCopy.text || '')}</p>
+        <div class="howto-row"><img src="ui/hud/dpad-base.svg" alt="" width="64" height="64"><span>${esc(howCopy.move || 'Mueve')}</span></div>
+        <div class="howto-row"><button class="rbtn rbtn--pause" type="button" tabindex="-1" style="background:var(--orange);--pause:56px" aria-hidden="true">${I.jump}</button><span>${esc(howCopy.jump || 'Salta o aletea')}</span></div>
+        <div class="howto-row kbd-row"><span><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> ${esc(howCopy.keys || 'Flechas o WASD')}</span><span><kbd>${esc(howCopy.space || 'Espacio')}</kbd></span></div>
+        <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(howCopy.go || '¡Vamos!')}</button>
+      `, { lock: 800, bg: 'bg-s1' });
+    },
+
+    showStageCard(opts, cb) {
+      setScreen('card');
+      onClose = cb;
+      const name = clean(opts.species || opts.title || '');
+      const italic = opts.italic !== false;
+      const src = clean(opts.source || '');
+      const illu = opts.illustration;
+      const note = clean(opts.note || '');
+      const bg = opts.bg || 'bg-s1';
+      showOverlayCard('stagecard', `
+        <div class="card__chips">
+          ${opts.period ? `<span class="chip chip--paper ring-s">${esc(clean(opts.period))}</span>` : ''}
+          ${opts.place ? `<span class="chip chip--paper ring-s">${esc(clean(opts.place))}</span>` : ''}
+        </div>
+        <div class="card__illu">${illu ? `<img src="${esc(illu)}" alt="">` : ''}<span class="tag">${esc(opts.caption || hCopy.caption || 'Ilustración / reconstrucción artística')}</span></div>
+        <div class="card__txt">
+          <h2 class="card__species">${italic ? `<i>${esc(name)}</i>` : esc(name)}</h2>
+          <p class="card__body">${esc(clean(opts.text || ''))}</p>
+          ${note ? `<p class="card__note">${esc(note)}</p>` : ''}
+          <div class="card__foot">${src ? `<span class="chip-source">${I.check}${esc(src)}</span>` : ''}</div>
+          <button class="btn btn--primary btn--block cont" type="button" data-act="continue">${esc(opts.button || copy.continue || 'Continuar')}</button>
+        </div>
+      `, { lock: opts.lock ?? 3000, bg });
+    },
+
+    showBridge(opts, cb) {
+      setScreen('bridge');
+      onClose = cb;
+      showKitScreen('', `
+        <div class="safe" style="display:grid;place-items:center;text-align:center;background:#0B3B4A">
+          <p style="font-family:var(--font-display);font-weight:800;font-size:calc(var(--fs-stage-title)*1.1);color:var(--cream);max-width:20ch;margin:0">${esc(clean(opts.text || copy.bridge?.text || ''))}</p>
+        </div>
+      `);
+      screen.style.background = '#0B3B4A';
+      openLock(opts.lock ?? 2000);
+      // auto-advance after lock on demo; click also works
+      screen.addEventListener('click', () => api.close(), { once: true });
+    },
+
+    showFinal(opts, cb) {
+      setScreen('final');
+      onClose = cb;
+      const line1 = clean(opts.line1 || fCopy.line1 || '');
+      const line2 = clean(opts.line2 || fCopy.line2 || '');
+      showKitScreen('bg-final', `
+        <div class="panel-ink fin-panel"><span class="l1">${esc(line1)}</span><span class="l2">${esc(line2)}</span></div>
+        <div class="bubble fin-bubble">${esc(opts.cluck || fCopy.cluck || '¡Coc, coc!')}</div>
+        <div class="fin-btns">
+          <button class="btn" type="button" data-act="again">${I.refresh}${esc(fCopy.again || 'Jugar de nuevo')}</button>
+          <button class="btn btn--primary" type="button" data-act="fact">${esc(fCopy.seeFact || 'Ver el dato real')}</button>
+        </div>
+      `);
+      screen.querySelector('[data-act="fact"]').addEventListener('click', () => { const fn = onClose; onClose = null; fn?.('fact'); });
+      screen.querySelector('[data-act="again"]').addEventListener('click', () => { const fn = opts.onAgain; onClose = null; hideModals(); fn?.(); });
+      openLock(800);
+    },
+
+    showDatoReal(opts, cb) {
+      setScreen('dato');
+      onClose = cb;
+      showOverlayCard('dato-card', `
+        <div class="dato-head"><span class="badge">${esc(dCopy.badge || 'Dato real: sale del huevo')}</span></div>
+        <div class="embryo">
+          <img src="ui/end/embryo-egg.webp" alt="Embrión de pollo dentro del huevo; el peroné está resaltado en naranja">
+          <div class="lab">
+            <svg class="arrow" viewBox="0 0 120 60" aria-hidden="true"><path d="M114 30H18M18 30l16-14M18 30l16 14" stroke="#D94A00" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="embryo__label">${esc(dCopy.label || 'peroné')}</span>
+          </div>
+        </div>
+        <p class="card__body dtext">${esc(clean(opts.text || dCopy.text || ''))}</p>
+        <div class="card__foot">
+          <span class="chip-source">${I.check}${esc(dCopy.sourceChip || 'Fuente: Botelho et al., 2016, Evolution')}</span>
+          <span class="chip-source" style="box-shadow:none;background:transparent">${esc(dCopy.caption || 'Ilustración artística')}</span>
+        </div>
+        <div class="dbtns">
+          <button class="btn btn--primary" type="button" data-act="sources">${I.book}${esc(dCopy.seeSources || 'Ver fuentes')}</button>
+          <button class="btn" type="button" data-act="again">${I.refresh}${esc(dCopy.again || 'Jugar de nuevo')}</button>
+        </div>
+      `, { lock: opts.lock ?? 2000, bg: 'bg-final dato-bg', dimStyle: 'background:rgba(11,59,74,.35);backdrop-filter:none' });
+      card.querySelector('[data-act="sources"]').addEventListener('click', () => { if (performance.now() - openedAt < lockMs) return; const fn = onClose; onClose = null; fn?.('sources'); });
+      card.querySelector('[data-act="again"]').addEventListener('click', () => { if (performance.now() - openedAt < lockMs) return; const fn = opts.onAgain; onClose = null; hideModals(); fn?.(); });
+    },
+
+    showSources(cb) {
+      setScreen('sources');
+      onClose = cb;
+      const items = data.sourcesList?.items || [];
+      const rows = items.map((it) => {
+        const apa = clean(it.apa || '');
+        const doi = it.doi || '';
+        const used = esc(it.usedBy || '');
+        const ver = it.verified ? ` · ${esc(sCopy.verified || 'verificado')}` : '';
+        const open = doi ? `<a class="btn btn--sm" href="${esc(doi)}" target="_blank" rel="noopener">${I.external}${esc(sCopy.open || 'Abrir DOI')}</a>` : '';
+        return `<div class="src"><div class="src__stage">${used}${ver}</div><p class="src__apa">${esc(apa)}</p><div class="src__row">${open}<button class="btn btn--sm btn--primary" type="button" data-copy="${esc(apa)}">${I.copy}${esc(sCopy.copy || 'Copiar')}</button></div></div>`;
+      }).join('');
+      showOverlayCard('sources-card', `
+        <h2 class="card__species">${esc(sCopy.title || 'Fuentes')}</h2>
+        <p class="card__body">${esc(sCopy.intro || '')}</p>
+        <div class="src-wrap">${rows}</div>
+        <div class="qr-placeholder">
+          <div class="qrbox">QR</div>
+          <p><span class="ph">Placeholder</span>${esc(sCopy.qrNote || 'QR al documento completo de fuentes (por definir)')}</p>
+        </div>
+        <p class="card__note">${esc(sCopy.credits || '')}</p>
+        <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(sCopy.back || 'Volver')}</button>
+      `, { lock: 350, bg: 'bg-title' });
+      card.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        try { await navigator.clipboard.writeText(b.getAttribute('data-copy') || ''); b.classList.add('is-copied'); } catch {}
+      }));
+    },
+
+    showDeath(opts, cb) {
+      setScreen('dead');
+      onClose = cb;
+      showOverlayCard('simple', `
+        <h2 class="card__species">${esc(clean(opts.title || '¡Te atraparon!'))}</h2>
+        <p class="card__body">${esc(clean(opts.text || 'Pasa en la naturaleza. Inténtalo de nuevo.'))}</p>
+        <button class="btn btn--primary btn--block" type="button" data-act="continue">${I.refresh}${esc(opts.button || 'Reintentar')}</button>
+      `, { lock: opts.lock ?? 350, bg: opts.bg || '' });
+    },
+
+    /**
+     * Compatibilidad con el motor: despacha a la pantalla del kit según variant.
+     */
+    showCard(opts = {}, cb) {
+      const v = opts.variant || 'card';
+      if (v === 'sources') return api.showSources(cb);
+      if (v === 'bridge') return api.showBridge(opts, cb);
+      if (v === 'dead') return api.showDeath(opts, cb);
+      if (v === 'howto') return api.showHowto(cb);
+      if (v === 'fanfare' || v === 'reveal' || v === 'ending') {
+        return api.showFinal({ line1: opts.text, line2: opts.extra, onAgain: opts.onAgain }, cb);
+      }
+      if (v === 'fact') return api.showDatoReal(opts, cb);
+      if (v === 'cameo' || !opts.illustration) {
+        setScreen(v === 'cameo' ? 'cameo' : 'card');
+        onClose = cb;
+        showOverlayCard('simple', `
+          ${opts.kicker ? `<p class="card__note">${esc(clean(opts.kicker))}</p>` : ''}
+          ${opts.title ? `<h2 class="card__species">${esc(clean(opts.title))}</h2>` : ''}
+          <p class="card__body">${esc(clean(opts.text || ''))}</p>
+          ${opts.note ? `<p class="card__note">${esc(clean(opts.note))}</p>` : ''}
+          ${opts.sources ? `<div class="card__foot"><span class="chip-source">${I.check}${esc(Array.isArray(opts.sources) ? opts.sources.join(' · ') : opts.sources)}</span></div>` : ''}
+          <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(opts.button || copy.continue || 'Continuar')}</button>
+        `, { lock: opts.lock ?? 3000, bg: opts.bg || '' });
+        return;
+      }
+      return api.showStageCard(opts, cb);
+    }
+  };
+
+  // Delegated continue / close
+  ui.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="continue"], .cont')) { api.close(); return; }
+    if (e.target.closest('[data-act="a11y"]')) {
+      const open = a11y.classList.contains('is-hidden');
+      a11y.classList.toggle('is-hidden', !open); a11y.hidden = !open;
+      return;
+    }
+    if (e.target.closest('[data-act="a11y-close"]')) { a11y.classList.add('is-hidden'); a11y.hidden = true; return; }
+    if (e.target.closest('[data-act="pause"]') && current === 'play') {
+      pause.classList.remove('is-hidden'); pause.hidden = false;
+      dim.classList.remove('is-hidden');
+      pauseCb.on?.();
+      return;
+    }
+    if (e.target.closest('[data-act="resume"]')) {
+      pause.classList.add('is-hidden'); pause.hidden = true;
+      dim.classList.add('is-hidden');
+      pauseCb.off?.();
+    }
+  });
+
+  return api;
 }

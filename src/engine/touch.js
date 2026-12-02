@@ -1,58 +1,58 @@
 /**
- * Controles táctiles: joystick virtual (mitad izquierda, aparece donde tocas)
- * y botón «Correr» (abajo a la derecha). Se suman al teclado en input.js.
- * Solo se muestran en pantallas táctiles.
+ * Controles del kit: d-pad analógico (esquina inferior izquierda) y botón
+ * naranja de salto (hoy dispara «correr / aleteo»; el aleteo de la etapa 2
+ * todavía no está implementado). También se puede arrastrar en la mitad
+ * izquierda, como antes, si el toque no cae en un control del HUD.
  */
-export function createTouchControls(root, input) {
+export function bindKitControls(root, input) {
+  const dpad = root.querySelector('.dpad');
+  const knob = root.querySelector('.dpad__knob');
+  const jump = root.querySelector('.rbtn--jump');
   const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-  const ui = document.createElement('div');
-  ui.className = 'touch-ui' + (isTouch ? ' is-on' : '');
-  ui.innerHTML = '<div class="joy"><div class="joy__knob"></div></div><button class="run-btn" type="button" aria-label="Correr">Correr</button>';
-  root.appendChild(ui);
-  const joy = ui.querySelector('.joy');
-  const knob = ui.querySelector('.joy__knob');
-  const run = ui.querySelector('.run-btn');
-  const R = 56;
-  let id = null; let cx = 0; let cy = 0;
 
-  const zone = (e) => e.clientX < innerWidth * 0.55;
-  const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx}px, ${dy}px)`; };
-  const onStart = (e) => {
-    for (const t of e.changedTouches) {
-      if (id !== null || !zone(t) || t.target.closest?.('.run-btn, .card')) continue;
-      id = t.identifier; cx = t.clientX; cy = t.clientY;
-      joy.style.left = `${cx - R}px`; joy.style.top = `${cy - R}px`; joy.style.bottom = 'auto';
-      joy.classList.add('is-active');
-      input.setStick(0, 0);
-    }
+  const setKnob = (nx, ny) => {
+    if (!knob || !dpad) return;
+    const max = (dpad.clientWidth || 150) * 0.22;
+    knob.style.transform = `translate(${nx * max}px, ${ny * max}px)`;
   };
-  const onMove = (e) => {
-    for (const t of e.changedTouches) {
-      if (t.identifier !== id) continue;
-      e.preventDefault();
-      let dx = t.clientX - cx; let dy = t.clientY - cy;
-      const l = Math.hypot(dx, dy);
-      if (l > R) { dx *= R / l; dy *= R / l; }
+
+  const bindPad = (el) => {
+    if (!el) return;
+    let active = false;
+    const read = (e) => {
+      const t = e.touches ? e.touches[0] : e;
+      if (!t) return;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      let dx = (t.clientX - cx) / (r.width / 2);
+      let dy = (t.clientY - cy) / (r.height / 2);
+      const l = Math.hypot(dx, dy) || 1;
+      if (l > 1) { dx /= l; dy /= l; }
       setKnob(dx, dy);
-      input.setStick(dx / R, dy / R);
-    }
+      input.setStick(dx, dy);
+    };
+    const start = (e) => { active = true; el.setPointerCapture?.(e.pointerId); read(e); e.preventDefault(); };
+    const move = (e) => { if (active) { read(e); e.preventDefault(); } };
+    const end = (e) => { active = false; setKnob(0, 0); input.setStick(0, 0); e.preventDefault(); };
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
   };
-  const onEnd = (e) => {
-    for (const t of e.changedTouches) {
-      if (t.identifier !== id) continue;
-      id = null; setKnob(0, 0); input.setStick(0, 0);
-      joy.style.left = ''; joy.style.top = ''; joy.style.bottom = '';
-      joy.classList.remove('is-active');
-    }
-  };
-  root.addEventListener('touchstart', onStart, { passive: true });
-  root.addEventListener('touchmove', onMove, { passive: false });
-  root.addEventListener('touchend', onEnd);
-  root.addEventListener('touchcancel', onEnd);
-  const runOn = (e) => { e.preventDefault(); input.setRunTouch(true); run.classList.add('is-down'); };
-  const runOff = (e) => { e.preventDefault(); input.setRunTouch(false); run.classList.remove('is-down'); };
-  run.addEventListener('touchstart', runOn, { passive: false });
-  run.addEventListener('touchend', runOff, { passive: false });
-  run.addEventListener('touchcancel', runOff, { passive: false });
-  return { isTouch, show(v) { ui.classList.toggle('is-hidden', !v); } };
+  bindPad(dpad);
+
+  if (jump) {
+    const on = (e) => { e.preventDefault(); input.setRunTouch(true); jump.classList.add('is-down'); };
+    const off = (e) => { e.preventDefault(); input.setRunTouch(false); jump.classList.remove('is-down'); };
+    jump.addEventListener('pointerdown', on);
+    jump.addEventListener('pointerup', off);
+    jump.addEventListener('pointercancel', off);
+    jump.addEventListener('pointerleave', off);
+  }
+
+  return { isTouch, show() { /* visibilidad la maneja el HUD del kit */ } };
 }
+
+/** @deprecated alias para main.js */
+export const createTouchControls = bindKitControls;

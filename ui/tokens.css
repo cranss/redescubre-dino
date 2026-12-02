@@ -1,0 +1,15 @@
+:root{
+  /* Dinastía tokens — generated from tokens.json (E · Risografía) */
+  --paper:#F8EFD2;--cream:#FCF4D4;--teal:#047494;--teal-deep:#055C74;
+  --orange:#F45C04;--orange-pressed:#D94A00;--yellow:#FCC414;--ink:#0B3B4A;--overlay-ink:rgba(11,59,74,0.88);
+  --font-display:'Baloo 2','Nunito',system-ui,sans-serif;--font-body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --fs-card-body:20px;--fs-stage-title:28px;--fs-hud-number:24px;--fs-source:13px;--fs-button:24px;--fs-chip:16px;--fs-caption:13px;
+  --lh:1.45;--r-card:28px;--r-panel:20px;--r-illu:22px;--r-pill:999px;
+  --ring-cream:3px;--ring-deep:2.5px;
+  --shadow-hard:0 5px 0 0 var(--teal-deep);--shadow-card:0 8px 0 0 var(--teal-deep);--shadow-soft:0 10px 24px rgba(11,59,74,.28);
+  --touch-min:48px;--gap-min:8px;--jump:104px;--dpad:150px;--pause:56px;
+  --safe-t:env(safe-area-inset-top,0px);--safe-r:env(safe-area-inset-right,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);
+  --pad:16px;--fade:300ms;
+}
+@media (min-width:900px) and (pointer:fine){:root{--fs-card-body:22px;--fs-stage-title:34px;--fs-hud-number:26px;--fs-source:14px;--fs-button:26px;--fs-chip:18px;--fs-caption:14px;--jump:112px;--dpad:170px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

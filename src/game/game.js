@@ -38,7 +38,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     player: null, prey: [], threats: [], meteors: [], marks: [], fx: [], ash: null,
     stagePoints: 0, score: 0, lives: 3, maxLives: 3, energy: 1, invuln: 0,
     time: 0, t: 0, escapeLeft: 0, meteorClock: 0, evolveT: 0, shake: 0, stepClock: 0, eats: 0, wait: 0, waitFn: null,
-    knock: new THREE.Vector3(), demo: !!opts.demo,
+    knock: new THREE.Vector3(), demo: !!opts.demo, paused: false,
     sky: { top: new THREE.Color(), hor: new THREE.Color(), toTop: new THREE.Color(), toHor: new THREE.Color(), k: 1, dur: 3 }
   };
   const world = new THREE.Group();
@@ -130,7 +130,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.maxLives = S.lives = st.lives || 3;
     S.energy = 1; S.invuln = 0; S.knock.set(0, 0, 0);
     S.escapeLeft = 0; S.meteorClock = 0; S.eats = 0;
-    ui.setStage(st, stages.length);
+    ui.setStage({ ...st, n: i + 1 }, stages.length);
     cam.setZoom(0.75 + st.scale * 0.45);
     cam.snap(S.player.mesh.position);
     lights.follow(S.player.mesh.position);
@@ -138,41 +138,56 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   }
 
   // ---------- tarjetas ----------
+  // La tarjeta se pinta primero; el 3D (etapa 1 pesada) carga en el siguiente frame.
+  let stageReady = Promise.resolve();
+  function openStage(i) {
+    introCard(i);
+    stageReady = new Promise((res) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => { loadStage(i); res(); }));
+    });
+  }
   function threatNames(st) { return (st.threats || []).map((t) => t.name).filter(Boolean); }
   function introCard(i) {
+    S.stageIndex = i;
     const st = stages[i];
     S.mode = 'card';
     ui.showHud(false);
-    const names = threatNames(st);
-    const goal = `Meta: ${st.evolveAt} presas${st.escape ? ' y sobrevivir al asteroide' : ''}.`;
-    const showCard = () => ui.showCard({
-      kicker: `${st.title} de ${stages.length}`, title: st.name, chips: [st.chips?.period, st.chips?.place], text: st.intro,
-      extra: `${names.length ? `${relation} ${names.join(' y ')}.\n` : ''}${goal}`,
-      note: [cfg.artNote, st.showLineageNote ? cfg.lineageNote : ''].filter(Boolean).join(' · '),
-      sources: srcLabel(st.sources), button: '¡Vamos!', variant: 'stage', lock: CARD_LOCK
-    }, () => { S.mode = 'play'; ui.showHud(true); });
+    const showCard = () => ui.showStageCard({
+      bg: st.ui?.bg,
+      period: st.chips?.period,
+      place: st.chips?.place,
+      species: st.name,
+      italic: st.ui?.speciesItalic !== false,
+      text: st.intro,
+      note: st.showLineageNote ? cfg.lineageNote : '',
+      source: st.ui?.sourceChip,
+      illustration: st.ui?.illustration,
+      button: 'Continuar',
+      lock: CARD_LOCK
+    }, () => { stageReady.then(() => { S.mode = 'play'; ui.showHud(true); }); });
     if (st.bridge) {
-      ui.showCard({ text: st.bridge, button: 'Continuar', variant: 'bridge', lock: 2000, hint: '' }, showCard);
+      ui.showBridge({ text: st.bridge, lock: 2000 }, showCard);
     } else showCard();
   }
 
   function sourcesCard(back) {
-    const lines = Object.values(data.sources || {}).map((s) => `• ${s.ref} ${s.doi ? `doi:${s.doi}` : s.url || ''}`).join('\n\n');
-    ui.showCard({ kicker: 'Fuentes', title: 'Referencias', text: lines, button: 'Volver', variant: 'sources', lock: 350, hint: '' }, back);
+    S.mode = 'card';
+    ui.showHud(false);
+    ui.showSources(back);
+  }
+
+  function howtoThenStart() {
+    S.mode = 'card';
+    ui.showHowto(() => { S.time = 0; S.score = 0; openStage(0); });
   }
 
   function titleCard() {
-    const t = data.title || {};
-    S.mode = 'card';
+    S.mode = 'title';
+    music.play(null);
     ui.showHud(false);
-    ui.showCard({
-      kicker: t.subtitle, title: t.title, text: t.text,
-      extra: 'Mover: WASD / flechas · Correr: Shift\nEn el celu: joystick + botón Correr',
-      note: cfg.lineageNote || '', button: t.button || 'Jugar',
-      secondary: { label: t.sourcesButton || 'Fuentes', onClick: () => sourcesCard(titleCard) },
-      variant: 'title', lock: 350
-    }, () => { S.time = 0; S.score = 0; loadStage(0); introCard(0); });
+    ui.showTitle({ onPlay: howtoThenStart, onSources: () => sourcesCard(titleCard) });
   }
+
 
   // ---------- evolución / fases ----------
   function evolve() {
@@ -236,8 +251,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const go = () => {
       const i = S.stageIndex + 1;
       if (i >= stages.length) return endingCheer();
-      loadStage(i);
-      introCard(i);
+      openStage(i);
     };
     if (prev?.cameo?.enabled) {
       S.mode = 'card'; ui.showHud(false);
@@ -274,37 +288,39 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     cam.snap(S.player.mesh.position);
     lights.follow(S.player.mesh.position);
   }
+  function restartRun() {
+    S.time = 0; S.score = 0; openStage(0);
+  }
+
   function endingCheer() {
     const e = data.ending || {};
     endingScene(stages[stages.length - 1].model, 1.5);
     ui.showHud(false);
-    sfx.fanfare();
-    ui.showCard({ kicker: e.cheer?.kicker, text: e.cheer?.text, button: 'Continuar', variant: 'fanfare', lock: 1200 }, () => {
-      // 1 s de silencio total y zoom-out suave
-      ui.showHud(false); music.play(null);
-      S.wait = 1.0; S.waitFn = endingReveal;
-    });
+    music.play('fanfare');
+    sfx.fanfare?.();
+    S.mode = 'ending';
+    S.wait = 1.0;
+    S.waitFn = () => {
+      music.play(null);
+      sfx.cluck?.();
+      ui.showFinal({
+        line1: e.cheer?.text,
+        line2: e.reveal?.text,
+        cluck: e.reveal?.cluck,
+        onAgain: restartRun
+      }, (next) => { if (next === 'fact' || next == null) endingFact(); });
+    };
   }
-  function endingReveal() {
-    const e = data.ending || {};
-    const pos = S.player.mesh.position.clone();
-    world.remove(S.player.mesh);
-    S.player = actor(e.model || { shape: 'chicken', color: '#fbf7ee' }, 1.7, { isPlayer: true });
-    S.player.mesh.position.copy(pos);
-    spawnConfetti();
-    sfx.cluck();
-    ui.showCard({ text: e.reveal?.text, button: e.reveal?.button || 'Continuar', variant: 'reveal', lock: 1200 }, endingFact);
-  }
+
   function endingFact() {
     const e = data.ending || {};
-    ui.showCard({ kicker: e.fact?.kicker, text: e.fact?.text, sources: srcLabel(e.fact?.sources), button: 'Continuar', variant: 'fact', lock: CARD_LOCK }, endingCredits);
+    ui.showDatoReal({
+      text: e.fact?.text,
+      lock: CARD_LOCK,
+      onAgain: restartRun
+    }, (next) => { if (next === 'sources' || next == null) sourcesCard(titleCard); });
   }
-  function endingCredits() {
-    const e = data.ending || {};
-    const mm = Math.floor(S.time / 60); const ss = String(Math.floor(S.time % 60)).padStart(2, '0');
-    ui.showCard({ title: e.credits?.title, text: e.credits?.text, extra: `${e.credits?.extra || ''}\nPuntaje: ${S.score} · Tiempo: ${mm}:${ss}`, button: e.credits?.button || 'Jugar de nuevo', variant: 'ending', lock: 800 },
-      () => { S.time = 0; S.score = 0; loadStage(0); introCard(0); });
-  }
+
 
   function spawnConfetti() {
     const n = 160;
@@ -428,8 +444,13 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       } else animateCreature(a.c, S.t, 0, a.phase);
       if (S.mode === 'play' && S.phase === 'forage' && d < (a.radius + S.player.radius) * 0.95) {
         a.dead = true; a.mesh.visible = false; a.respawn = 1.8;
-        S.stagePoints += a.def.points || 1; S.score += (a.def.points || 1) * 10;
+        const pts = (a.def.points || 1) * 10;
+        S.stagePoints += a.def.points || 1; S.score += pts;
         sfx.eat(); S.eats += 1;
+        if (ui.floatPoints) {
+          const v = a.mesh.position.clone().project(camera);
+          ui.floatPoints((v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight, `+${pts}`);
+        }
         if (S.stageIndex === stages.length - 1 && S.eats % 3 === 0) sfx.cluck();
         if (S.stagePoints >= S.stage.evolveAt) reachedGoal();
       }
@@ -585,6 +606,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.t += dt;
     updateSky(dt);
     S.arena?.update?.(S.t, dt);
+    if (S.paused) { cam.update(S.player?.mesh.position || new THREE.Vector3(), dt); return; }
     if (S.mode === 'title' || !S.player) return;
     if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { const f = S.waitFn; S.waitFn = null; f?.(); } }
     if (S.mode === 'play') {
@@ -624,9 +646,23 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       ui.update({
         label: esc ? `${S.stage.escape?.label || '¡Aguanta! '}${Math.max(0, Math.ceil(S.escapeLeft))} s` : `Presas ${S.stagePoints} / ${S.stage.evolveAt}`,
         progress: esc ? 1 - S.escapeLeft / (S.stage.escape?.seconds || 1) : S.stagePoints / S.stage.evolveAt,
-        lives: S.lives, maxLives: S.maxLives, score: S.score, time: S.time, energy: S.energy
+        lives: S.lives, maxLives: S.maxLives, score: S.score, time: S.time, energy: S.energy,
+        timer: esc ? S.escapeLeft : false
       });
-    }
+      const pp = S.player.mesh.position;
+      let best = null, bestD = Infinity;
+      for (const t of S.threats) {
+        if (!t.def?.name || t.dead) continue;
+        const d = t.mesh.position.distanceTo(pp);
+        if (d < bestD) { bestD = d; best = t; }
+      }
+      if (best) {
+        const v = best.mesh.position.clone().project(camera);
+        const off = v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05;
+        const rot = Math.atan2(v.y, v.x) * 180 / Math.PI;
+        ui.setThreat({ name: best.def.name, suffix: best.def.suffix || '', visible: true, rot: off ? rot : 0 });
+      } else ui.setThreat({ visible: false });
+    } else ui.setThreat({ visible: false });
   }
 
   input.onConfirm(() => ui.close());
@@ -635,13 +671,18 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     state: S,
     start() { titleCard(); },
     skipToStage(i) { ui.close(true); S.score = 0; loadStage(Math.max(0, Math.min(stages.length - 1, i))); S.mode = 'play'; ui.showHud(true); },
-    showIntro(i) { loadStage(i); introCard(i); },
+    showIntro(i) { openStage(i); },
     addPoints(n) { S.stagePoints += n; if (S.stagePoints >= S.stage.evolveAt) reachedGoal(); },
     forceEvolve() { if (S.stage) { S.stagePoints = S.stage.evolveAt; reachedGoal(); } },
     forceEscape() { if (S.stage?.escape && S.mode === 'play') startEscape(); },
     ending() { endingCheer(); },
+    final() { ui.showHud(false); ui.showFinal({ line1: (data.ending||{}).cheer?.text, line2: (data.ending||{}).reveal?.text, cluck: (data.ending||{}).reveal?.cluck, onAgain: restartRun }, (next) => { if (next === 'fact' || next == null) endingFact(); }); },
+    dato() { ui.showHud(false); ui.showDatoReal({ text: (data.ending||{}).fact?.text, onAgain: restartRun }, (next) => { if (next === 'sources' || next == null) sourcesCard(titleCard); }); },
+    howto() { howtoThenStart(); },
+
     sources() { sourcesCard(titleCard); },
     setDemo(v) { S.demo = !!v; },
+    setPaused(v) { S.paused = !!v; },
     /** Simula sin dibujar (pruebas de ritmo): avanza `seconds` a 30 Hz, cierra tarjetas y anota tiempos. */
     simulate(seconds, log = []) {
       for (let k = 0; k < seconds * 30; k++) {

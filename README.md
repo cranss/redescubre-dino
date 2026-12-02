@@ -1,6 +1,8 @@
-# Dino-Gallina: del Triásico al corral
+# Dinastía — Evolución o extinción
 
 Juego de navegador para **Chile Re-Descubre** (Congreso Futuro). Tema: *las aves son los últimos dinosaurios*.
+
+Título e interfaz visual según el kit de Dirección E Risografía (tipografía **Baloo 2** + **Nunito**, licencias SIL OFL en `ui/fonts/`).
 
 Recorres **4 etapas** de tu linaje, con una tarjeta de datos antes de cada una:
 
@@ -17,9 +19,9 @@ Una partida completa dura alrededor de 1 minuto. Los textos y fuentes vienen de 
 
 | Acción | Teclado | Celular / tablet |
 | --- | --- | --- |
-| Moverse | WASD o flechas | Joystick (toca y arrastra en la mitad izquierda) |
-| Correr (gasta energía) | Shift (o K) | Botón **Correr** |
-| Seguir / cerrar tarjeta | Enter, Espacio o clic | Tocar la pantalla |
+| Moverse | WASD o flechas | Palanca (cruz a la izquierda) |
+| Correr (gasta energía) | Shift (o K) | Botón naranja (el kit lo muestra como salto; el aleteo aún no está) |
+| Seguir / cerrar tarjeta | Enter, Espacio o clic | Tocar el botón o la pantalla |
 
 - Cómete los bichos más chicos para sumar puntos.
 - Si un depredador te alcanza, pierdes una vida (♥) y un punto.
@@ -27,7 +29,7 @@ Una partida completa dura alrededor de 1 minuto. Los textos y fuentes vienen de 
 - En la etapa 3, no te acerques al agua (el Mosasaurus golpea donde ves el aro). Cuando cae el asteroide, esquiva los círculos naranjos hasta que pase.
 - En la etapa 4 el águila avisa con una marca antes de lanzarse en picada.
 
-Arriba a la derecha puedes cambiar la **calidad** (Alta / Baja) y el **sonido**.
+El botón de accesibilidad (título y HUD) abre **calidad** (Alta / Baja), **sonido** y **menos movimiento**.
 
 ## Cómo correrlo localmente
 
@@ -55,11 +57,13 @@ También sirve `npx serve .` o cualquier hosting estático.
 
 ```
 index.html            entrada (importmap → vendor/three.module.js)
-css/style.css         UI (tarjetas, HUD, controles táctiles)
-data/stages.json      etapas: especie, escala, velocidad, presas, depredadores, textos
+css/style.css         capas del juego, HUD sobre el 3D, paneles de pausa/accesibilidad
+ui/                   kit visual v1.1: tokens, tipografías OFL, fondos, cards, HUD, pantallas
+data/stages.json      etapas: especie, ciencia, presas, amenazas, textos y campos de UI
+data/copy.es-CL.json  copys del kit (título, HUD, final, dato real, fuentes)
 src/main.js           arranque, calidad, bucle
 src/engine/           renderer, cámara, entrada (teclado + táctil), audio (Safari: mp3 de respaldo), sombras
-src/game/             juego (etapas por datos), arena, bichos, UI
+src/game/             juego (etapas por datos), arena, bichos, UI en vivo
 src/game/triassic/    etapa 1: terreno, vegetación (sin pasto), ciclo día/noche
 src/engine/skyDome.js cielo procedural: degradé, nubes fbm, sol, luna, estrellas
 vendor/               three.js r156 (MIT) + GLTFLoader + decoder meshopt (MIT)
@@ -110,6 +114,8 @@ y, si el navegador no lo soporta (Safari antiguo), mp3. El audio se desbloquea c
 - Modelos 3D creados con **Tripo3D**.
 - Audio original: Fabulaser (ver `audio/README.md`).
 - Investigación: Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias, Universidad de Chile.
+- Interfaz visual: kit *Dinastía* (Dirección E Risografía).
+- Tipografías [Baloo 2](https://fonts.google.com/specimen/Baloo+2) y [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License), autoalojadas; textos OFL en `ui/fonts/`.
 - [three.js](https://threejs.org) (MIT).
 
 © 2026 Fabulaser SpA / Cristián Salinas. Ver [LICENSE](LICENSE).
