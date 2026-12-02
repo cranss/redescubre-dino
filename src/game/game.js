@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { buildArena } from './arena.js?v=315faec-music';
-import { createCreature, animateCreature } from './creatures.js?v=315faec-music';
+import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=03cc698-eod6';
 import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=32cc778-moves';
 import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=32cc778-moves';
 import { createSpeedLines } from '../engine/speedLines.js?v=32cc778-moves';
@@ -116,6 +116,9 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   }
 
   function clearWorld() {
+    disposeCreature(S.player?.c);
+    for (const a of S.prey || []) disposeCreature(a.c);
+    for (const a of S.threats || []) disposeCreature(a.c);
     for (const o of [...world.children]) world.remove(o);
     S.arena?.dispose?.();
     S.prey = []; S.threats = []; S.meteors = []; S.marks = []; S.fx = []; S.ash = null; S.bolide = null;
@@ -589,7 +592,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     if (S.airborne && S.stage.fly) fx = Math.max(fx, 0.85);
     if (moving && M.speedMul > 1.05) fx = Math.max(fx, 0.6);
     S.fxSpeed = fx;
-    animateCreature(pl.c, S.t, Math.hypot(pl.vel.x, pl.vel.z) / (S.stats.runSpeed || 6), 0, turn);
+    animateCreature(pl.c, S.t, Math.hypot(pl.vel.x, pl.vel.z) / (S.stats.runSpeed || 6), 0, turn, dt);
     pl.mesh.visible = S.invuln <= 0 || Math.floor(S.invuln * 12) % 2 === 0;
   }
 
@@ -624,13 +627,14 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         if (a.mesh.position.length() > lim) { a.mesh.position.setLength(lim); randomSpot(a.target); }
         if (a.mesh.position.z < minZ() + 0.5) { a.mesh.position.z = minZ() + 0.5; randomSpot(a.target); }
         face(a, v, dt);
-        animateCreature(a.c, S.t, sp / 3, a.phase);
-      } else animateCreature(a.c, S.t, 0, a.phase);
+        animateCreature(a.c, S.t, sp / 3, a.phase, 0, dt);
+      } else animateCreature(a.c, S.t, 0, a.phase, 0, dt);
       if (S.mode === 'play' && S.phase === 'forage' && d < (a.radius + S.player.radius) * 0.95) {
         a.dead = true; a.mesh.visible = false; a.respawn = 1.8;
         const pts = (a.def.points || 1) * 10;
         S.stagePoints += a.def.points || 1; S.score += pts;
         sfx.eat(); S.eats += 1;
+        playCreatureAction(S.player.c, 'eat');
         if (ui.floatPoints) {
           const v = a.mesh.position.clone().project(camera);
           ui.floatPoints((v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight, `+${pts}`);
@@ -689,7 +693,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
           if (a.stT <= 0) { a.state = 'idle'; a.alt = 0; a.rest = 1.5; }
         }
         a.mesh.rotation.y = 0;
-        animateCreature(a.c, S.t, 0.35, a.phase);
+        animateCreature(a.c, S.t, 0.35, a.phase, 0, dt);
         continue;
       }
       if (beh === 'swoop') {
@@ -721,7 +725,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
           a.mesh.position.y += (alt - a.mesh.position.y) * Math.min(1, 3 * dt);
           if (a.stT <= 0) { a.state = 'circle'; a.stT = 2.4; }
         }
-        animateCreature(a.c, S.t, 0.6, a.phase);
+        animateCreature(a.c, S.t, 0.6, a.phase, 0, dt);
         continue;
       }
       // chase
@@ -733,7 +737,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       if (a.mesh.position.length() > lim) a.mesh.position.setLength(lim);
       if (a.mesh.position.z < minZ() + 0.5) a.mesh.position.z = minZ() + 0.5;
       face(a, v, dt);
-      animateCreature(a.c, S.t, sp / 4, a.phase);
+      animateCreature(a.c, S.t, sp / 4, a.phase, 0, dt);
       if (d < (a.radius + S.player.radius) * 0.85 && S.invuln <= 0 && S.mode === 'play') { hurt(a.mesh.position); a.rest = 2.2; }
     }
     // separación simple entre amenazas terrestres
@@ -817,6 +821,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const def = (stages[from.stage ?? 0]?.threats || []).find((q) => q.name === from.threat) || stages[from.stage ?? 0]?.model;
     const old = S.player;
     const pos = old.mesh.position.clone(); const rot = old.mesh.rotation.y;
+    disposeCreature(old.c);
     world.remove(old.mesh);
     const np = actor(def, node.body.scale, { isPlayer: true });
     np.mesh.position.copy(pos); np.mesh.rotation.y = rot;
@@ -897,7 +902,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     }
     if (S.mode === 'ending') {
       S.player.mesh.rotation.y += dt * 0.8;
-      animateCreature(S.player.c, S.t, 0.5, 0);
+      animateCreature(S.player.c, S.t, 0.5, 0, 0, dt);
       updateFx(dt);
     }
     if (S.mode === 'play' && S.player) {

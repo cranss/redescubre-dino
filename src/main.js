@@ -18,7 +18,7 @@ import { bindKitControls } from './engine/touch.js?v=32cc778-moves';
 import { createBlobShadows } from './engine/blobShadows.js?v=315faec-music';
 import { installAudioUnlock, setMuted, music } from './engine/audio.js?v=32cc778-moves';
 import { createUI } from './game/ui.js?v=32cc778-moves';
-import { createGame } from './game/game.js?v=32cc778-moves';
+import { createGame } from './game/game.js?v=03cc698-eod6';
 
 const params = new URLSearchParams(location.search);
 const app = document.getElementById('app');

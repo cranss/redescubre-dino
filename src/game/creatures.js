@@ -3,9 +3,14 @@
  * con colores por vértice → un draw call cada uno). Formas: dino, bug,
  * critter, chicken. Si el modelo de la etapa trae `glb`, se carga ese archivo
  * (Tripo) y la primitiva queda de respaldo mientras llega o si falla.
+ * Si el GLB trae un rig (idle/walk/run/eat), se usa AnimationMixer; si no, la
+ * animación procedural de siempre.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=315faec-music';
+import { GLTFLoader } from '../../vendor/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../vendor/jsm/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from '../../vendor/jsm/utils/SkeletonUtils.js?v=03cc698-eod6';
 
 const geoCache = new Map();
 const matCache = new Map();
@@ -168,15 +173,10 @@ async function loadGlb(url) {
   if (!glbCache.has(url)) {
     glbCache.set(url, (async () => {
       if (!gltfLoader) {
-        const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
-          import('../../vendor/jsm/loaders/GLTFLoader.js'),
-          import('../../vendor/jsm/libs/meshopt_decoder.module.js')
-        ]);
         gltfLoader = new GLTFLoader();
         gltfLoader.setMeshoptDecoder(MeshoptDecoder);
       }
-      const gltf = await gltfLoader.loadAsync(url);
-      return gltf.scene;
+      return gltfLoader.loadAsync(url); // escena + clips (idle/walk/run/eat)
     })());
   }
   return glbCache.get(url);
@@ -189,40 +189,140 @@ const _ctr = new THREE.Vector3();
 /** Largo objetivo por forma cuando el JSON no trae `fit`. */
 const DEFAULT_FIT = { dino: 1.7, bird: 1.3, chicken: 1.5, eagle: 2, croc: 3, mosasaur: 4.5, bug: 0.9, lizard: 1.1, crab: 1, critter: 1, seed: 0.5 };
 
+
+/** Caja en mundo. Con el GLB sin cuantizar, setFromObject coincide con la pose de bind. */
+function boundsOf(obj, target = _box) {
+  obj.updateMatrixWorld(true);
+  target.setFromObject(obj);
+  return target;
+}
+
 /**
  * Normaliza un GLB cargado: pies en y = 0, centrado en XZ, largo máximo = `fit`
  * (alto acotado a 1,25×fit), con yaw para que mire a -Z (Tripo suele mirar a +Z;
  * se ajusta con model.yaw en grados). Devuelve un Group listo para colgar de `body`.
+ * `src` ya debe ser un clon (SkeletonUtils.clone si tiene skin).
  */
 export function normalizeModel(src, model = {}) {
   const wrap = new THREE.Group();
-  const inner = src.clone(true);
+  const inner = src;
   wrap.add(inner);
   inner.rotation.y = THREE.MathUtils.degToRad(model.yaw ?? 180);
-  wrap.updateMatrixWorld(true);
-  _box.setFromObject(wrap);
+  boundsOf(wrap);
   _box.getSize(_size);
   const fit = model.fit || DEFAULT_FIT[model.shape] || 1.5;
   const len = Math.max(_size.x, _size.z, 1e-6);
   let k = fit / len;
   if (_size.y * k > fit * 1.25) k = (fit * 1.25) / _size.y;
   inner.scale.multiplyScalar(k);
-  wrap.updateMatrixWorld(true);
-  _box.setFromObject(wrap);
+  boundsOf(wrap);
   _box.getCenter(_ctr);
   inner.position.x -= _ctr.x;
   inner.position.z -= _ctr.z;
   inner.position.y -= _box.min.y;
   wrap.userData.fit = fit;
+  wrap.userData.fitInfo = { k, size: _size.toArray(), min: _box.min.toArray(), max: _box.max.toArray(), ctr: _ctr.toArray() };
   return wrap;
+}
+
+function clipKey(name) { return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+
+function setupMixer(c, root, animations) {
+  if (!animations?.length) return;
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = {};
+  for (const clip of animations) {
+    const act = mixer.clipAction(clip);
+    const key = clipKey(clip.name);
+    if (key === 'eat') {
+      act.setLoop(THREE.LoopOnce, 1);
+      act.clampWhenFinished = true;
+      act.enabled = true;
+      act.setEffectiveWeight(0);
+    } else {
+      act.setLoop(THREE.LoopRepeat);
+      act.play();
+      act.setEffectiveWeight(key === 'idle' ? 1 : 0);
+    }
+    actions[key] = act;
+  }
+  mixer.addEventListener('finished', (e) => {
+    if (e.action === actions.eat) {
+      e.action.fadeOut(0.12);
+      c.eatT = 0;
+    }
+  });
+  c.mixer = mixer;
+  c.actions = actions;
+  c.eatT = 0;
+}
+
+/** Dispara un clip de un solo tiro (p. ej. `eat` al comer una presa). Si el GLB
+ *  todavía no carga, queda en cola. */
+export function playCreatureAction(c, name) {
+  const key = clipKey(name);
+  const act = c.actions?.[key];
+  if (!act) { c.pendingAction = key; return false; }
+  act.reset();
+  act.setEffectiveWeight(1);
+  act.fadeIn(0.08);
+  act.play();
+  c.eatT = act.getClip().duration;
+  return true;
+}
+
+function updateMixer(c, dt, speed01) {
+  const A = c.actions;
+  if (!c.mixer || !A) return;
+  if (c.pendingAction) { const n = c.pendingAction; c.pendingAction = null; playCreatureAction(c, n); }
+
+  const runSpeed = c.runSpeed || 6;
+  const walkSpeed = c.walkSpeed || 3.4;
+  const walkFull = Math.max(0.18, walkSpeed / runSpeed);
+  const s = Math.min(1.25, Math.max(0, speed01));
+
+  let idle = 0, walk = 0, run = 0;
+  if (s <= 0.03) idle = 1;
+  else if (s < walkFull) {
+    const k = (s - 0.03) / (walkFull - 0.03);
+    idle = 1 - k; walk = k;
+  } else if (s < 1) {
+    const k = (s - walkFull) / (1 - walkFull);
+    walk = 1 - k; run = k;
+  } else run = 1;
+
+  if ((c.eatT || 0) > 0 && A.eat) {
+    c.eatT = Math.max(0, c.eatT - dt);
+    const loc = Math.max(0, 1 - A.eat.getEffectiveWeight());
+    idle *= loc; walk *= loc; run *= loc;
+    if (c.eatT <= 0) A.eat.fadeOut(0.12);
+  }
+
+  const blend = (name, w) => {
+    const a = A[name]; if (!a) return;
+    const cur = a.getEffectiveWeight();
+    const next = cur + (w - cur) * Math.min(1, dt * 8);
+    a.setEffectiveWeight(next);
+    if (name !== 'eat' && next > 0.001 && !a.isRunning()) a.play();
+  };
+  blend('idle', idle);
+  blend('walk', walk);
+  blend('run', run);
+
+  // timeScale acorde a la velocidad en el suelo, para que no patinen los pies
+  const ground = s * runSpeed;
+  if (A.walk) A.walk.timeScale = Math.max(0.55, Math.min(2.2, (ground > 0.05 ? ground : walkSpeed) / walkSpeed));
+  if (A.run) A.run.timeScale = Math.max(0.55, Math.min(2.2, (ground > 0.05 ? ground : runSpeed) / runSpeed));
+  if (A.idle) A.idle.timeScale = 1;
+  c.mixer.update(dt);
 }
 
 /**
  * @param {{id?:string,shape?:string,color?:string,feathers?:boolean,wings?:boolean,junglefowl?:boolean,glb?:string,fit?:number,yaw?:number}} model
  * @param {number} scale
- * @param {{shadows?:boolean}} o
+ * @param {{shadows?:boolean,walkSpeed?:number,runSpeed?:number}} o
  */
-export function createCreature(model = {}, scale = 1, { shadows = false } = {}) {
+export function createCreature(model = {}, scale = 1, { shadows = false, walkSpeed, runSpeed } = {}) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -230,24 +330,46 @@ export function createCreature(model = {}, scale = 1, { shadows = false } = {}) 
   mesh.castShadow = shadows;
   body.add(mesh);
   root.scale.setScalar(scale);
-  const c = { root, body, glb: false, model };
+  const c = {
+    root, body, glb: false, model,
+    walkSpeed: walkSpeed ?? model.walkSpeed ?? 3.4,
+    runSpeed: runSpeed ?? model.runSpeed ?? 6
+  };
   if (model.glb) {
-    loadGlb(model.glb).then((src) => {
+    loadGlb(model.glb).then((gltf) => {
+      c.animCount = gltf.animations?.length || 0;
+      const src = cloneSkinned(gltf.scene);
       const g = normalizeModel(src, model);
+      c.fitInfo = g.userData.fitInfo;
       g.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; o.frustumCulled = true; if (o.material?.map) o.material.map.anisotropy = 4; } });
       body.remove(mesh);
       body.add(g);
       c.glb = true;
-    }).catch((err) => console.warn('[dino] GLB', model.glb, err));
+      setupMixer(c, src, gltf.animations);
+    }).catch((err) => { c.loadError = String(err && err.message || err); console.warn('[dino] GLB', model.glb, err); });
   }
   return c;
+}
+
+export function disposeCreature(c) {
+  if (!c) return;
+  c.mixer?.stopAllAction();
+  c.mixer = null;
+  c.actions = null;
 }
 
 /**
  * Animación procedural barata (sin rig): rebote al caminar, bamboleo lateral y
  * inclinación hacia adelante según la velocidad; `turn` (−1..1) inclina en curva.
+ * Si hay mixer (rig idle/walk/run), se usa ese y no se mueve el `body`.
  */
-export function animateCreature(c, t, speed01, phase = 0, turn = 0) {
+export function animateCreature(c, t, speed01, phase = 0, turn = 0, dt) {
+  if (c.mixer) {
+    const step = dt != null ? Math.min(0.08, Math.max(0, dt)) : (c._at != null ? Math.min(0.08, Math.max(0, t - c._at)) : 1 / 60);
+    c._at = t;
+    updateMixer(c, step, speed01);
+    return;
+  }
   const s = Math.min(1, speed01);
   const f = 9 + 5 * s;
   const w = Math.sin(t * f + phase);

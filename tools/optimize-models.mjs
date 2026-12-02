@@ -148,7 +148,9 @@ for (const id of files) {
     const steps = [dedup(), weld()];
     if (ratio < 0.98) steps.push(simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02, lockBorder: false }));
     steps.push(textureCompress({ encoder: sharp, resize: [texPx, texPx], targetFormat: undefined }), prune());
-    if (USE_MESHOPT) steps.push(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+    // meshopt+cuantización deja las posiciones en enteros en JS; rompe el skin y el ajuste de escala. Solo en mallas sin rig.
+    const skinned = doc.getRoot().listSkins().length > 0;
+    if (USE_MESHOPT && !skinned) steps.push(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
     await doc.transform(...steps);
     let after = triCount(doc);
     // Si el simplify se quedó sobre el tope, un segundo paso más agresivo.
