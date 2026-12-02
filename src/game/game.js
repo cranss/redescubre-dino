@@ -104,7 +104,12 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     return S.arena?.heightAt ? S.arena.heightAt(x, z) : 0;
   }
   function snapToGround() {
-    const put = (a) => { if (a && !a.dead) a.mesh.position.y = groundY(a.mesh.position.x, a.mesh.position.z); };
+    // colisión con troncos y rocas (arena.resolveCollision): empuja en x,z y el actor desliza por el borde
+    const put = (a) => {
+      if (!a || a.dead) return;
+      S.arena?.resolveCollision?.(a.mesh.position, (a.radius || 0.4) * 0.7);
+      a.mesh.position.y = groundY(a.mesh.position.x, a.mesh.position.z);
+    };
     if (!S.airborne) put(S.player);
     for (const a of S.prey) put(a);
     for (const a of S.threats) { const b = a.def?.behavior; if (b !== 'swoop' && b !== 'lurker') put(a); }

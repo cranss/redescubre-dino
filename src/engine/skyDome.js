@@ -88,6 +88,17 @@ void main() {
     col = mix(col, moon * 1.25, mdisc * uMoonVis);
   }
 
+  // --- cirros finos y altos (solo Alta: una lectura más) ---
+  #ifdef CLOUD_LIGHT
+  if (up > 0.04) {
+    vec2 cuv = d.xz / (up + 0.45) * vec2(0.32, 1.1) + vec2(uTime * 0.0016, 0.0);
+    float c = texture2D(uCloud, cuv).g;
+    c = smoothstep(0.52, 0.78, c) * 0.34 * smoothstep(0.04, 0.3, up);
+    vec3 cirrus = mix(uCloudShade, uCloudLit, 0.8);
+    col = mix(col, cirrus, c * (1.0 - uNight * 0.7));
+  }
+  #endif
+
   // --- nubes ---
   if (up > 0.0) {
     float inv = 1.0 / (up + 0.16);       // proyección a una capa plana (horizonte comprimido)
@@ -138,6 +149,7 @@ export function createSkyDome(preset) {
   return {
     material: () => current,
     uniforms,
+    setCover(c) { uniforms.uCover.value = c; },
     setQuality(p) { current = p.name === 'low' ? matLow : matHigh; return current; },
     /** Copia el estado del ciclo día/noche a los uniforms. */
     apply(env, t) {

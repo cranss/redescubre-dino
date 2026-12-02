@@ -95,10 +95,12 @@ export function createSky(scene, { top = '#6fb4e8', horizon = '#f4dcb4', fog = [
     /** Cielo procedural (etapa 1): `domeMat` reemplaza el degradé simple; null lo restaura. */
     useDome(domeMat) { sky.material = domeMat || simpleMat; this.dome = !!domeMat; },
     dome: false,
+    onSet: null,
     set(topHex, horizonHex) {
       uniforms.top.value.set(topHex);
       uniforms.horizon.value.set(horizonHex);
       if (!this.dome) scene.fog.color.set(horizonHex);
+      else this.onSet?.(topHex, horizonHex); // con el domo, la arena mezcla estos colores (p. ej. el asteroide)
     }
   };
 }

@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { createNoise2D, fbm2, tileNoise } from '../../engine/noise.js?v=315faec-music';
+import { terrainMaterial } from '../scenery/materials.js?v=315faec-music';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -88,7 +89,18 @@ export function createTerrainField(seed = 20261205) {
     return out;
   }
 
-  return { heightAt, normalAt, riverDist, riverZ, parts, colorAt, BED };
+  /** Pesos de capas [roca, arena, tierra, pasto]: cerros → roca (estratos), lecho → arena, llanura → tierra. Sin pasto (Triásico). */
+  function splatAt(x, z, p, slope, out) {
+    const bedW = 1 - smooth(p.bedW - 0.3, p.bedW + 1.6, p.adz);
+    const rock = Math.min(1, smooth(0.6, 3.0, p.hill) * 0.9 + smooth(0.3, 0.7, slope) * 0.6);
+    const sand = bedW * (1 - smooth(1.5, 3.5, p.hill));
+    const soil = Math.max(0, 1 - rock - sand);
+    const t = rock + sand + soil || 1;
+    out[0] = rock / t; out[1] = sand / t; out[2] = soil / t; out[3] = 0;
+    return out;
+  }
+
+  return { heightAt, normalAt, riverDist, riverZ, parts, colorAt, splatAt, BED };
 }
 
 /** Textura de detalle gris (granito de arena y cantos), mipmaps, tilea cada ~3 m. */
@@ -119,9 +131,10 @@ function detailTexture(rand) {
  * Malla polar: anillos con radio r_k = R·(k/N)^1.6 (más finos al centro) y S segmentos.
  * Normales analíticas (sin costura en el ángulo 0/2π). Colores por vértice.
  */
-export function buildTerrainMesh(field, { radius = 112, rings = 84, segs = 144, rand = Math.random } = {}) {
+export function buildTerrainMesh(field, { radius = 112, rings = 84, segs = 144, rand = Math.random, splat = null, quality = 'high' } = {}) {
   const nv = (rings + 1) * (segs + 1);
   const pos = new Float32Array(nv * 3); const nor = new Float32Array(nv * 3); const col = new Float32Array(nv * 3); const uv = new Float32Array(nv * 2);
+  const spl = splat && field.splatAt ? new Float32Array(nv * 4) : null; const w4 = [0, 0, 0, 0];
   const c = new THREE.Color(); const n = new THREE.Vector3();
   let vi = 0;
   for (let k = 0; k <= rings; k++) {
@@ -136,6 +149,7 @@ export function buildTerrainMesh(field, { radius = 112, rings = 84, segs = 144, 
       nor[vi * 3] = n.x; nor[vi * 3 + 1] = n.y; nor[vi * 3 + 2] = n.z;
       col[vi * 3] = c.r; col[vi * 3 + 1] = c.g; col[vi * 3 + 2] = c.b;
       uv[vi * 2] = x / 3; uv[vi * 2 + 1] = z / 3;
+      if (spl) { field.splatAt(x, z, p, 1 - n.y, w4); spl[vi * 4] = w4[0]; spl[vi * 4 + 1] = w4[1]; spl[vi * 4 + 2] = w4[2]; spl[vi * 4 + 3] = w4[3]; }
       vi++;
     }
   }
@@ -156,11 +170,22 @@ export function buildTerrainMesh(field, { radius = 112, rings = 84, segs = 144, 
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeBoundingSphere();
+  if (spl) {
+    // capas reales (CC0): pesos por vértice + 4 (Alta) o 1 (Baja) lecturas de textura
+    geo.setAttribute('aSplat', new THREE.BufferAttribute(spl, 4));
+    const matH = terrainMaterial({ ...splat, low: false });
+    const matL = terrainMaterial({ ...splat, low: true });
+    const mesh = new THREE.Mesh(geo, quality === 'low' ? matL : matH);
+    mesh.name = 'terrain';
+    mesh.userData.castPolicy = 'none';
+    mesh.frustumCulled = false;
+    return { mesh, setQuality(p) { mesh.material = p.name === 'low' ? matL : matH; }, dispose() { geo.dispose(); matH.dispose(); matL.dispose(); } };
+  }
   const tex = detailTexture(rand);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'terrain';
   mesh.userData.castPolicy = 'none'; // el suelo recibe sombras pero no las proyecta
   mesh.frustumCulled = false;
-  return { mesh, dispose() { geo.dispose(); mat.dispose(); tex.dispose(); } };
+  return { mesh, setQuality() {}, dispose() { geo.dispose(); mat.dispose(); tex.dispose(); } };
 }

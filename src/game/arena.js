@@ -1,6 +1,7 @@
 /**
  * Arena de cada etapa, por tema (stages.json → arena.theme):
- *   ischigualasto  Etapa 1 (ver arenaTriassic.js): terreno + vegetación sin pasto + cielo + día/noche
+ *   ischigualasto, archipelago, coast, bamboo  Etapas 1–4 (ver arenaScenery.js): terreno por capas, flora, cielo, día/noche, agua, colisiones
+ *   (abajo quedan las versiones simples anteriores, que solo usa la escena final)
  *   alluvial    (versión simple anterior de la etapa 1) llanura aluvial: ocre, coníferas, helechos, río y volcanes lejanos (Ischigualasto)
  *   archipelago isla de arena rodeada de laguna turquesa, cícadas, rocas, pterosaurios de fondo (Solnhofen)
  *   coast       playa con mar somero de un lado (zona del Mosasaurus), palmeras (Maastrichtiano)
@@ -10,7 +11,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=315faec-music';
-import { buildTriassicArena } from './arenaTriassic.js?v=315faec-music';
+import { buildLandscapeArena, SCENERY_THEMES } from './arenaScenery.js?v=315faec-music';
 
 function groundTexture(hex, rand, repeat = 6) {
   const N = 512;
@@ -78,8 +79,9 @@ function addVolcano(parent, { x, z, scale = 1, glow = 0.5, color = 0x4a3b36 }) {
 }
 
 export function buildArena(stage, preset, rand, ctx) {
-  // Etapa 1: terreno, vegetación sin pasto, cielo y ciclo día/noche (módulo aparte)
-  if (stage.arena?.theme === 'ischigualasto') return buildTriassicArena(stage, preset, rand, ctx);
+  // Etapas 1–4: paisaje completo por época (terreno por capas, flora instanciada, cielo, día/noche, agua, colisiones).
+  // La escena final (sin cielo ni luces propias) usa la versión simple de abajo.
+  if (ctx?.sky && SCENERY_THEMES.includes(stage.arena?.theme)) return buildLandscapeArena(stage.arena.theme, stage, preset, rand, ctx);
   const a = stage.arena || {};
   const theme = a.theme || 'alluvial';
   const R = a.radius || 20;

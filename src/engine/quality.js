@@ -22,7 +22,7 @@ export function parseQuality(raw) {
 
 export function resolveQuality(search = (typeof location !== 'undefined' ? location.search : '')) {
   let fromUrl = null;
-  try { fromUrl = parseQuality(new URLSearchParams(search).get('quality')); } catch { /* */ }
+  try { const sp = new URLSearchParams(search); fromUrl = parseQuality(sp.get('quality') ?? sp.get('q')); } catch { /* */ }
   let stored = null;
   try { stored = parseQuality(localStorage.getItem(KEY)); } catch { /* */ }
   return { level: fromUrl ?? stored ?? DEFAULT_QUALITY, explicit: !!(fromUrl || stored) };
