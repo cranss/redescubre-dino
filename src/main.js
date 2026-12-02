@@ -10,15 +10,15 @@
  *   ?tod=0..24          hora del día en la etapa 1 (reloj quieto; &cycle=1 para que avance). Sin ?tod: ciclo lento desde las 9
  */
 import * as THREE from 'three';
-import { resolveQuality, presetFor, saveQuality } from './engine/quality.js?v=492f8ed-orbit';
-import { createRenderer, addLights, createSky } from './engine/renderer.js?v=492f8ed-orbit';
-import { createFollowCamera, bindOrbit } from './engine/camera.js?v=492f8ed-orbit';
-import { createInput } from './engine/input.js?v=492f8ed-orbit';
-import { bindKitControls } from './engine/touch.js?v=492f8ed-orbit';
-import { createBlobShadows } from './engine/blobShadows.js?v=492f8ed-orbit';
-import { installAudioUnlock, setMuted } from './engine/audio.js?v=492f8ed-orbit';
-import { createUI } from './game/ui.js?v=492f8ed-orbit';
-import { createGame } from './game/game.js?v=492f8ed-orbit';
+import { resolveQuality, presetFor, saveQuality } from './engine/quality.js?v=315faec-music';
+import { createRenderer, addLights, createSky } from './engine/renderer.js?v=315faec-music';
+import { createFollowCamera, bindOrbit } from './engine/camera.js?v=315faec-music';
+import { createInput } from './engine/input.js?v=315faec-music';
+import { bindKitControls } from './engine/touch.js?v=315faec-music';
+import { createBlobShadows } from './engine/blobShadows.js?v=315faec-music';
+import { installAudioUnlock, setMuted, music } from './engine/audio.js?v=315faec-music';
+import { createUI } from './game/ui.js?v=315faec-music';
+import { createGame } from './game/game.js?v=315faec-music';
 
 const params = new URLSearchParams(location.search);
 const app = document.getElementById('app');
@@ -95,7 +95,7 @@ async function boot() {
     requestAnimationFrame(frame);
   }
 
-  window.__dino = { ...game.api, applyQuality, renderer, scene, camera, cam, touch, ui };
+  window.__dino = { ...game.api, applyQuality, renderer, scene, camera, cam, touch, ui, music };
   const shot = params.get('shot');
   const stage = Number(params.get('stage'));
   if (shot === 'play') { game.api.skipToStage(0); game.api.setDemo(true); }

@@ -1,31 +1,69 @@
 /**
- * Audio (música + SFX de Antapex, en audio/ogg y audio/mp3 de respaldo).
- *  - Formato: Opus en Ogg si el navegador lo reproduce; si no (Safari), mp3.
- *  - Desbloqueo en el primer toque/tecla (iOS exige un gesto); un solo <audio>
- *    para toda la música (se "bendice" una vez y luego cambia de pista).
- *  - SFX: buffers WebAudio decodificados tras el desbloqueo. Si un archivo no
- *    carga, suena un respaldo sintetizado.
- * API: installAudioUnlock(), music.play('gameplay'|'escape'|'fanfare'|null),
- *      sfx.<nombre>(), setMuted(bool).
+ * Audio (música final de Antapex + SFX v1).
+ *  - Música: Web Audio, source.loop = true sobre el buffer entero (sin
+ *    loopStart/loopEnd). Ogg/Opus si canPlayType lo permite; si no, mp3
+ *    (Safari antiguo). Bus a MUSIC_BUS_DB. Nunca más de 2 pistas a la vez.
+ *  - Cambios de pista cuantizados al siguiente compás (130 BPM) con
+ *    fundidos de potencia igual. Carga perezosa: menú + explore_a primero.
+ *  - SFX: buffers Web Audio tras el desbloqueo; si falta el archivo, tono
+ *    sintetizado. Desbloqueo en el primer gesto (iOS).
+ * API: installAudioUnlock(), music.play(...), music.setStage/setPaused/
+ *      setField/duck, sfx.<nombre>(), setMuted(bool), MUSIC_BUS_DB.
  */
 const BASE = 'audio/';
-const TRACKS = { gameplay: 'mus_gameplay_loop', escape: 'mus_escape_loop', fanfare: 'mus_fanfare_chicken' };
+const MUSIC_FILES = {
+  menu: 'mus_dg_menu_loop',
+  explore_a: 'mus_dg_explore_a_loop',
+  explore_b: 'mus_dg_explore_b_loop',
+  chase: 'mus_dg_chase_loop',
+  boss: 'mus_dg_boss_loop',
+  fanfare: 'mus_fanfare_chicken'
+};
+const ALIAS = { gameplay: 'explore', escape: 'chase', pause: 'menu' };
 const SFX_FILES = {
   eat: 'sfx_eat', evolve: 'sfx_evolve', hurt: 'sfx_hurt', step: 'sfx_step', roar_small: 'sfx_roar_small', roar_big: 'sfx_roar_big',
   lava_burst: 'sfx_lava_burst', volcano_rumble: 'sfx_volcano_rumble', chicken_cluck: 'sfx_chicken_cluck'
 };
 const SFX_VOL = { step: 0.35, eat: 0.9, hurt: 0.9, evolve: 0.9, roar_small: 0.7, roar_big: 0.9, lava_burst: 0.8, volcano_rumble: 0.6, chicken_cluck: 0.9 };
-const MUSIC_VOL = { gameplay: 0.5, escape: 0.55, fanfare: 0.8 };
+
+/** Nivel del bus de música en dB (0 = tal cual viene el archivo). Bajar 2–3 si los SFX quedan tapados. */
+export const MUSIC_BUS_DB = 0;
+const MUSIC_BUS_GAIN = 10 ** (MUSIC_BUS_DB / 20);
+const DUCK_DB = -4;
+const DUCK_SEC = 1.5;
+
+const BPM = 130;
+const BAR = (60 / BPM) * 4; // 1.846153... s; el brief usa 1.846154
+
+const CHASE_ON = 8.5;
+const CHASE_OFF = 13.5;
+const CHASE_HOLD = 1.8;
+const BOSS_ON = 6.2;
+const BOSS_OFF = 11;
+const BOSS_HOLD = 1.6;
 
 let ctx = null;
 let master = null;
+let musicBus = null;
 let muted = false;
 let unlocked = false;
 let ext = null;
-let musicEl = null;
-let wantTrack = null;
-let loopTrack = null;
-const buffers = new Map();
+const sfxBuffers = new Map();
+const musBuffers = new Map();
+const musLoading = new Map();
+
+let uiMode = 'menu'; // menu | play | pause | fanfare | silence
+let stageIndex = 0;
+let explorePass = 0;
+let danger = false;
+let chaseArm = 0;
+let bossArm = 0;
+let chaseOn = false;
+let bossOn = false;
+let voices = []; // { name, source, gain, startedAt }
+let xfadeUntil = 0;
+let scheduled = null; // { to, when, fade } — aún no suena; se cancela si cambia el deseo
+let pulsing = false;
 
 function pickExt() {
   if (ext) return ext;
@@ -37,19 +75,236 @@ function pickExt() {
 export const audioFormat = () => pickExt();
 const url = (name, e = pickExt()) => `${BASE}${e}/${name}.${e}`;
 
-async function loadBuffer(key) {
-  const name = SFX_FILES[key];
-  for (const e of [pickExt(), pickExt() === 'ogg' ? 'mp3' : 'ogg']) {
-    try {
-      const res = await fetch(url(name, e));
-      if (!res.ok) continue;
-      const data = await res.arrayBuffer();
-      // Safari antiguo: decodeAudioData con callbacks
-      const buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p?.then) p.then(ok, no); });
-      buffers.set(key, buf);
-      return;
-    } catch { /* prueba el otro formato */ }
+function busGain() { return muted ? 0 : MUSIC_BUS_GAIN; }
+
+async function decodeFetch(name, e) {
+  const res = await fetch(url(name, e));
+  if (!res.ok) throw new Error(String(res.status));
+  const data = await res.arrayBuffer();
+  return new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p?.then) p.then(ok, no); });
+}
+
+async function loadBuffer(map, key, file) {
+  if (map.has(key) || !ctx) return map.get(key);
+  if (musLoading.has(key)) return musLoading.get(key);
+  const job = (async () => {
+    const prefer = pickExt();
+    const order = prefer === 'ogg' ? ['ogg', 'mp3'] : ['mp3', 'ogg'];
+    for (const e of order) {
+      // mp3 de música solo si el navegador no puede Opus; para SFX se prueba el otro como respaldo
+      if (map === musBuffers && e === 'mp3' && prefer === 'ogg') continue;
+      try {
+        const buf = await decodeFetch(file, e);
+        map.set(key, buf);
+        return buf;
+      } catch { /* prueba el otro (SFX) o falla */ }
+    }
+    return null;
+  })();
+  musLoading.set(key, job);
+  try { return await job; } finally { musLoading.delete(key); }
+}
+
+const loadSfx = (key) => loadBuffer(sfxBuffers, key, SFX_FILES[key]);
+const loadMus = (key) => loadBuffer(musBuffers, key, MUSIC_FILES[key]);
+
+function eqCurve(fadeIn, n = 48) {
+  const a = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 1 : i / (n - 1);
+    a[i] = fadeIn ? Math.sin((Math.PI / 2) * t) : Math.cos((Math.PI / 2) * t);
   }
+  return a;
+}
+
+function isExplore(name) { return name === 'explore_a' || name === 'explore_b'; }
+function isGameCue(name) { return isExplore(name) || name === 'chase' || name === 'boss'; }
+
+function fadeDuration(from, to) {
+  if (to === 'fanfare' || to == null) return 0.5;
+  if (from == null) return 0; // primer arranque (o tras silencio)
+  if (from === 'menu' && isGameCue(to)) return 1.0;
+  if (isGameCue(from) && (to === 'menu' || to == null)) return 0.5;
+  if (from === 'menu' && to === 'menu') return 0;
+  if (isExplore(from) && to === 'chase') return BAR;
+  if (from === 'chase' && isExplore(to)) return 2 * BAR;
+  if (to === 'boss') return 0.5 * BAR;
+  if (from === 'boss' && isExplore(to)) return 2 * BAR;
+  if (isExplore(from) && isExplore(to)) return 0.5 * BAR;
+  if (from === 'chase' && to === 'boss') return 0.5 * BAR;
+  if (from === 'boss' && to === 'chase') return BAR;
+  return BAR;
+}
+
+function quantizeStart(from, to, now, live) {
+  // menú <-> juego y fanfarria: arranque inmediato (tiempos de fundido ya fijos)
+  if (to === 'fanfare' || to == null) return now + 0.02;
+  if (!live || from == null) return now + 0.02;
+  if ((from === 'menu' && isGameCue(to)) || (isGameCue(from) && to === 'menu')) return now + 0.02;
+  if (isExplore(from) && isExplore(to)) {
+    const dur = live.buffer.duration;
+    const elapsed = Math.max(0, now - live.startedAt);
+    const rem = dur - (elapsed % dur);
+    return now + (rem < 0.02 ? rem + dur : rem);
+  }
+  const elapsed = Math.max(0, now - live.startedAt);
+  const rem = BAR - (elapsed % BAR);
+  return now + (rem < 0.02 ? rem + BAR : rem);
+}
+
+function exploreCue() {
+  return ((stageIndex % 2) + explorePass) % 2 === 0 ? 'explore_a' : 'explore_b';
+}
+
+function desiredCue() {
+  if (uiMode === 'silence') return null;
+  if (uiMode === 'fanfare') return 'fanfare';
+  if (uiMode === 'menu' || uiMode === 'pause') return 'menu';
+  if (bossOn) return 'boss';
+  if (danger || chaseOn) return 'chase';
+  return exploreCue();
+}
+
+function soundingVoice(now = ctx?.currentTime || 0) {
+  for (let i = voices.length - 1; i >= 0; i--) {
+    const v = voices[i];
+    if (v.startedAt - 0.02 > now) continue;
+    if (v.until && v.until <= now + 0.02) continue;
+    return v;
+  }
+  return null;
+}
+
+function pruneVoices(now) {
+  voices = voices.filter((v) => {
+    if (v.until && now >= v.until + 0.05) {
+      try { v.source.stop(); } catch { /* already */ }
+      try { v.source.disconnect(); v.gain.disconnect(); } catch { /* */ }
+      return false;
+    }
+    return true;
+  });
+}
+
+function startVoice(name, when, fadeInDur, buf) {
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = name !== 'fanfare';
+  const g = ctx.createGain();
+  const t0 = Math.max(when, ctx.currentTime);
+  if (fadeInDur > 0.01) {
+    g.gain.setValueAtTime(0, t0);
+    try { g.gain.setValueCurveAtTime(eqCurve(true), t0, fadeInDur); }
+    catch { g.gain.linearRampToValueAtTime(1, t0 + fadeInDur); }
+  } else {
+    g.gain.setValueAtTime(1, t0);
+  }
+  src.connect(g); g.connect(musicBus);
+  src.start(t0);
+  const v = { name, source: src, gain: g, startedAt: t0, buffer: buf, until: 0, passes: 0 };
+  if (name === 'fanfare') v.until = t0 + buf.duration;
+  voices.push(v);
+  return v;
+}
+
+function fadeOutVoice(v, when, dur) {
+  const t0 = Math.max(when, ctx.currentTime);
+  const g = v.gain.gain;
+  try { g.cancelScheduledValues(t0); } catch { /* */ }
+  let cur = 1;
+  try { cur = Math.max(0.0001, g.value); } catch { /* */ }
+  g.setValueAtTime(cur, t0);
+  if (dur > 0.01) {
+    const curve = eqCurve(false);
+    for (let i = 0; i < curve.length; i++) curve[i] *= cur;
+    try { g.setValueCurveAtTime(curve, t0, dur); }
+    catch { g.linearRampToValueAtTime(0, t0 + dur); }
+  } else g.setValueAtTime(0, t0);
+  v.until = t0 + dur;
+  try { v.source.stop(t0 + dur + 0.05); } catch { /* */ }
+}
+
+function commitTransition(live, want, when, fade) {
+  if (want === 'fanfare') {
+    if (live) fadeOutVoice(live, ctx.currentTime + 0.02, 0.5);
+    const startAt = ctx.currentTime + 0.02 + 0.5;
+    xfadeUntil = startAt;
+    const buf = musBuffers.get('fanfare');
+    if (buf) startVoice('fanfare', startAt, 0, buf);
+    return;
+  }
+  if (want == null) {
+    if (live) fadeOutVoice(live, ctx.currentTime + 0.02, fade);
+    xfadeUntil = ctx.currentTime + 0.02 + fade;
+    return;
+  }
+  const buf = musBuffers.get(want);
+  if (!buf) return;
+  if (live) fadeOutVoice(live, when, fade);
+  startVoice(want, when, fade, buf);
+  xfadeUntil = when + fade;
+}
+
+function pump() {
+  if (!ctx || !unlocked) return;
+  const now = ctx.currentTime;
+  pruneVoices(now);
+  const live = soundingVoice(now);
+  const from = live ? live.name : null;
+  if (isExplore(from) && uiMode === 'play' && !danger && !chaseOn && !bossOn) {
+    const elapsed = Math.max(0, now - live.startedAt);
+    const loops = Math.floor((elapsed + 0.02) / live.buffer.duration);
+    if (loops > (live.passes || 0)) {
+      live.passes = loops;
+      explorePass += 1;
+    }
+  }
+  const want = desiredCue();
+  if (scheduled && scheduled.to !== want) scheduled = null;
+
+  // fundido ya en curso: no arrancar una tercera pista
+  if (now < xfadeUntil - 0.01) return;
+
+  if (scheduled) {
+    if (now + 0.06 >= scheduled.when) {
+      const job = scheduled;
+      scheduled = null;
+      commitTransition(live, job.to, Math.max(job.when, now), job.fade);
+    }
+    return;
+  }
+
+  if (want === from) return;
+  if (want && !musBuffers.has(want)) {
+    loadMus(want).then(() => pump());
+    return;
+  }
+  if (want && !musBuffers.get(want)) return;
+  const fade = fadeDuration(from, want);
+  const when = want === 'fanfare'
+    ? now + 0.02
+    : quantizeStart(from, want, now, live);
+  if (when > now + 0.08 && want !== 'fanfare' && want != null) {
+    scheduled = { to: want, when, fade };
+    return;
+  }
+  commitTransition(live, want, when, fade);
+}
+
+function requestCue() {
+  if (!ctx) return;
+  pump();
+}
+
+function startPulse() {
+  if (pulsing) return;
+  pulsing = true;
+  const step = () => {
+    if (!pulsing) return;
+    pump();
+    setTimeout(step, 80);
+  };
+  step();
 }
 
 export function unlockAudio() {
@@ -61,20 +316,21 @@ export function unlockAudio() {
   master = ctx.createGain();
   master.gain.value = muted ? 0 : 1;
   master.connect(ctx.destination);
-  try { // iOS/WebKit: buffer mudo dentro del gesto
+  musicBus = ctx.createGain();
+  musicBus.gain.value = busGain();
+  musicBus.connect(master);
+  try {
     const src = ctx.createBufferSource();
     src.buffer = ctx.createBuffer(1, 1, 22050); src.connect(ctx.destination); src.start(0);
   } catch { /* */ }
   if (ctx.state === 'suspended') ctx.resume();
-  // un solo elemento de música, iniciado dentro del gesto
-  musicEl = new Audio();
-  musicEl.loop = true;
-  musicEl.preload = 'auto';
-  musicEl.playsInline = true;
-  musicEl.setAttribute('playsinline', '');
-  if (wantTrack) startTrack(wantTrack);
-  else { musicEl.src = url(TRACKS.gameplay); musicEl.muted = true; musicEl.play().then(() => { musicEl.pause(); musicEl.muted = false; }).catch(() => { musicEl.muted = false; }); }
-  Object.keys(SFX_FILES).forEach(loadBuffer);
+  Object.keys(SFX_FILES).forEach(loadSfx);
+  // perezoso: menú + explore_a primero, el resto en segundo plano
+  loadMus('menu')
+    .then(() => loadMus('explore_a'))
+    .then(() => { requestCue(); startPulse(); })
+    .then(() => Promise.all(['explore_b', 'chase', 'boss', 'fanfare'].map(loadMus)))
+    .catch(() => {});
 }
 
 /** Desbloqueo en el primer gesto (touchend es el que acepta iOS). */
@@ -83,39 +339,87 @@ export function installAudioUnlock() {
   const once = () => { unlockAudio(); if (unlocked) evs.forEach((e) => removeEventListener(e, once, true)); };
   evs.forEach((e) => addEventListener(e, once, true));
   document.addEventListener('visibilitychange', () => {
-    if (!musicEl) return;
-    if (document.hidden) musicEl.pause(); else if (loopTrack && !muted) musicEl.play().catch(() => {});
+    if (!ctx) return;
+    if (document.hidden) { if (ctx.state === 'running') ctx.suspend?.(); }
+    else { ctx.resume?.(); requestCue(); }
   });
 }
 
-function startTrack(name) {
-  if (!musicEl) return;
-  loopTrack = name;
-  musicEl.loop = name !== 'fanfare';
-  const src = url(TRACKS[name]);
-  if (!musicEl.src.endsWith(src)) musicEl.src = src;
-  musicEl.currentTime = 0;
-  musicEl.volume = muted ? 0 : (MUSIC_VOL[name] ?? 0.5);
-  musicEl.muted = false;
-  musicEl.play().catch(() => { /* esperará el próximo gesto */ });
-}
-
 export const music = {
-  /** Cambia de pista (null = silencio). Repetir la misma pista no la reinicia. */
   play(name) {
-    if (name === wantTrack && (name === null || loopTrack === name)) return;
-    wantTrack = name;
-    if (!musicEl) return;
-    if (!name) { musicEl.pause(); loopTrack = null; return; }
-    startTrack(name);
+    if (name == null) { uiMode = 'silence'; requestCue(); return; }
+    const raw = ALIAS[name] || name;
+    if (raw === 'fanfare') { uiMode = 'fanfare'; requestCue(); return; }
+    if (raw === 'menu') { uiMode = 'menu'; danger = false; chaseOn = false; bossOn = false; requestCue(); return; }
+    if (raw === 'chase') { uiMode = 'play'; danger = true; bossOn = false; requestCue(); return; }
+    if (raw === 'boss') { uiMode = 'play'; bossOn = true; requestCue(); return; }
+    if (raw === 'explore' || isExplore(raw) || raw === 'gameplay') {
+      uiMode = 'play';
+      danger = false;
+      bossOn = false;
+      chaseOn = false;
+      if (isExplore(raw)) {
+        explorePass = raw === exploreCue() ? explorePass : (raw === 'explore_b' ? (stageIndex % 2 === 0 ? 1 : 0) : 0);
+      }
+      requestCue();
+    }
   },
-  current: () => wantTrack
+  setStage(i) { stageIndex = Math.max(0, i | 0); explorePass = 0; },
+  setPaused(v) {
+    if (v) {
+      if (uiMode === 'play') uiMode = 'pause';
+    } else if (uiMode === 'pause') uiMode = 'play';
+    requestCue();
+  },
+  setDanger(v) { danger = !!v; if (uiMode === 'play') requestCue(); },
+  /**
+   * Campo de amenazas (cada frame en juego). Distancias en unidades de mundo;
+   * histéresis para que chase/boss no parpadeen.
+   */
+  setField({ huntDist = Infinity, bossDist = Infinity, danger: dang, dt = 1 / 30 } = {}) {
+    if (dang != null) danger = !!dang;
+    if (uiMode !== 'play') return;
+    if (bossDist <= BOSS_ON) { bossArm = BOSS_HOLD; bossOn = true; }
+    else if (bossDist > BOSS_OFF) { bossArm = Math.max(0, bossArm - dt); if (bossArm <= 0) bossOn = false; }
+    if (huntDist <= CHASE_ON || danger) { chaseArm = CHASE_HOLD; chaseOn = true; }
+    else if (huntDist > CHASE_OFF && !danger) { chaseArm = Math.max(0, chaseArm - dt); if (chaseArm <= 0) chaseOn = false; }
+    requestCue();
+  },
+  duck(db = DUCK_DB, hold = DUCK_SEC) {
+    if (!musicBus || !ctx) return;
+    const now = ctx.currentTime;
+    const g = MUSIC_BUS_GAIN * 10 ** (db / 20);
+    const base = busGain();
+    try { musicBus.gain.cancelScheduledValues(now); } catch { /* */ }
+    musicBus.gain.setValueAtTime(musicBus.gain.value || base, now);
+    musicBus.gain.linearRampToValueAtTime(muted ? 0 : g, now + 0.08);
+    musicBus.gain.setValueAtTime(muted ? 0 : g, now + hold);
+    musicBus.gain.linearRampToValueAtTime(base, now + hold + 0.3);
+  },
+  current: () => { const v = ctx ? soundingVoice(ctx.currentTime) : null; return v ? v.name : desiredCue(); },
+  desired: () => desiredCue(),
+  /** Para pruebas: voces vivas y formato. */
+  debug: () => ({
+    format: pickExt(),
+    unlocked,
+    muted,
+    uiMode,
+    desired: desiredCue(),
+    voices: voices.filter((v) => !(v.until && v.until <= (ctx?.currentTime || 0) + 0.02)).map((v) => v.name),
+    n: voices.filter((v) => !(v.until && v.until <= (ctx?.currentTime || 0) + 0.02)).length,
+    scheduled: scheduled ? { to: scheduled.to, in: Math.max(0, scheduled.when - (ctx?.currentTime || 0)) } : null,
+    loaded: [...musBuffers.keys()],
+    bus: MUSIC_BUS_DB
+  })
 };
 
 export function setMuted(v) {
   muted = !!v;
   if (master) master.gain.value = muted ? 0 : 1;
-  if (musicEl) musicEl.volume = muted ? 0 : (MUSIC_VOL[loopTrack] ?? 0.5);
+  if (musicBus && ctx) {
+    try { musicBus.gain.cancelScheduledValues(ctx.currentTime); } catch { /* */ }
+    musicBus.gain.setValueAtTime(busGain(), ctx.currentTime);
+  }
 }
 
 // ---------- respaldo sintetizado (si falta el archivo) ----------
@@ -146,7 +450,7 @@ function playSfx(key, { vol = 1, rate = 1, minGap = 0 } = {}) {
   const now = performance.now();
   if (minGap && now - (lastPlayed[key] || 0) < minGap) return;
   lastPlayed[key] = now;
-  const buf = buffers.get(key);
+  const buf = sfxBuffers.get(key);
   if (!buf) { FALLBACK[key]?.(); return; }
   const src = ctx.createBufferSource(); const g = ctx.createGain();
   src.buffer = buf; src.playbackRate.value = rate; g.gain.value = (SFX_VOL[key] ?? 0.8) * vol;

@@ -8,9 +8,9 @@
  * Ganchos: window.__dino (pruebas / video).
  */
 import * as THREE from 'three';
-import { buildArena } from './arena.js?v=492f8ed-orbit';
-import { createCreature, animateCreature } from './creatures.js?v=492f8ed-orbit';
-import { sfx, music } from '../engine/audio.js?v=492f8ed-orbit';
+import { buildArena } from './arena.js?v=315faec-music';
+import { createCreature, animateCreature } from './creatures.js?v=315faec-music';
+import { sfx, music } from '../engine/audio.js?v=315faec-music';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
@@ -137,6 +137,8 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     cam.setZoom(0.75 + st.scale * 0.45);
     cam.snap(S.player.mesh.position);
     lights.follow(S.player.mesh.position);
+    music.setStage(i);
+    music.setDanger(false);
     music.play(st.music || 'gameplay');
   }
 
@@ -187,7 +189,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   function titleCard() {
     S.mode = 'title';
-    music.play(null);
+    music.play('menu');
     ui.showHud(false);
     ui.showTitle({ onPlay: howtoThenStart, onSources: () => sourcesCard(titleCard) });
   }
@@ -198,6 +200,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.mode = 'evolving';
     S.evolveT = 0;
     sfx.evolve();
+    music.duck();
     ui.banner('¡Evolución!', 1500);
   }
 
@@ -221,6 +224,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       setSky(e.skyTop || '#6a2c1e', e.skyHorizon || '#e98a46', false, 3);
       S.arena.addVolcano?.({ prominent: !asteroid });
       makeAsh();
+      music.setDanger(true);
       music.play(e.music || 'escape');
       S.mode = 'play'; ui.showHud(true);
     });
@@ -301,11 +305,10 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     endingScene(stages[stages.length - 1].model, 1.5);
     ui.showHud(false);
     music.play('fanfare');
-    sfx.fanfare?.();
+    music.duck();
     S.mode = 'ending';
     S.wait = 1.0;
     S.waitFn = () => {
-      music.play(null);
       sfx.cluck?.();
       ui.showFinal({
         line1: e.cheer?.text,
@@ -622,7 +625,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       S.score += 100;
       for (const m of S.meteors) world.remove(m.warn, m.rock);
       S.meteors = [];
-      S.mode = 'evolving'; S.evolveT = 0; sfx.evolve(); ui.banner('¡Sobreviviste!', 1500);
+      S.mode = 'evolving'; S.evolveT = 0; sfx.evolve(); music.duck(); ui.banner('¡Sobreviviste!', 1500);
     }
   }
 
@@ -669,6 +672,24 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       animateCreature(S.player.c, S.t, 0.5, 0);
       updateFx(dt);
     }
+    if (S.mode === 'play' && S.player) {
+      const pp = S.player.mesh.position;
+      let huntDist = Infinity;
+      let bossDist = Infinity;
+      for (const a of S.threats) {
+        if (a.dead) continue;
+        const d = a.mesh.position.distanceTo(pp);
+        const big = a.def.roar === 'roar_big' || (a.def.scale || 0) >= 1.8;
+        const beh = a.def.behavior || 'chase';
+        const hunting = beh === 'chase'
+          ? (d < (a.def.aggro || 8) && !a.rest)
+          : (a.state === 'telegraph' || a.state === 'strike' || a.state === 'mark' || a.state === 'dive');
+        if (hunting && big) bossDist = Math.min(bossDist, d);
+        if (hunting || (beh === 'chase' && d < (a.def.aggro || 8))) huntDist = Math.min(huntDist, d);
+      }
+      music.setField({ huntDist, bossDist, danger: S.phase === 'escape', dt });
+    }
+
     // cámara + sombras
     const p = S.player.mesh.position;
     snapToGround();
@@ -720,7 +741,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
     sources() { sourcesCard(titleCard); },
     setDemo(v) { S.demo = !!v; },
-    setPaused(v) { S.paused = !!v; },
+    setPaused(v) { S.paused = !!v; music.setPaused(v); },
     flap() { input.queueFlap?.(); },
     /** Simula sin dibujar (pruebas de ritmo): avanza `seconds` a 30 Hz, cierra tarjetas y anota tiempos. */
     simulate(seconds, log = []) {
