@@ -35,8 +35,8 @@
 .dato-head .badge{display:inline-block;background:var(--teal);color:var(--cream);font-family:var(--font-display);font-weight:800;font-size:var(--fs-stage-title);line-height:1.2;padding:2px 28px 4px;border-radius:var(--r-pill);box-shadow:0 0 0 3px var(--cream),0 0 0 5.5px var(--teal-deep)}
 .embryo{position:relative;justify-self:center;width:auto;max-width:100%}
 .embryo img{display:block;width:auto;height:auto;max-width:100%;max-height:46vh;aspect-ratio:800/950}
-/* live «peroné» arrow tip sits on the mid-shaft of the orange fibula (asset v1.4, 59.2% / 69.5%) */
-.embryo .lab{position:absolute;left:59.2%;top:69.5%;transform:translateY(-50%);display:flex;flex-direction:row;align-items:center;gap:2px;z-index:2;pointer-events:none}
+/* live «peroné» arrow tip sits on the mid-shaft of the orange fibula (Cranss v2, 45.1% / 72.1%) */
+.embryo .lab{position:absolute;left:45.1%;top:72.1%;transform:translateY(-50%);display:flex;flex-direction:row;align-items:center;gap:2px;z-index:2;pointer-events:none}
 .embryo .arrow{width:28px;height:16px;flex:none}.embryo__label{position:static;font-size:var(--fs-card-body);color:var(--orange-pressed);line-height:1;text-shadow:0 0 3px var(--cream),0 1px 0 var(--cream)}
 .dato-card .dtext{font-size:var(--fs-card-body)}.dbtns{grid-column:1/-1;display:flex;gap:18px;justify-content:center}
 .dato-card .card__foot{grid-column:2}.dato-card .dtext{grid-column:2}.dato-card .embryo{grid-column:1;grid-row:2/5}

@@ -89,7 +89,7 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-fam
 .dato .badge{display:inline-block;background:var(--teal);color:var(--cream);font-family:var(--font-display);font-weight:800;font-size:var(--fs-stage-title);padding:2px 26px 4px;border-radius:var(--r-pill);box-shadow:0 0 0 3px var(--cream),0 0 0 5.5px var(--teal-deep)}
 .embryo{position:relative;width:auto;max-width:100%}
 .embryo img{display:block;width:auto;height:auto;max-width:100%;object-fit:contain}
-.embryo .lab{position:absolute;left:59.2%;top:69.5%;transform:translateY(-50%);display:flex;flex-direction:row;align-items:center;gap:2px;z-index:2;pointer-events:none}
+.embryo .lab{position:absolute;left:45.1%;top:72.1%;transform:translateY(-50%);display:flex;flex-direction:row;align-items:center;gap:2px;z-index:2;pointer-events:none}
 .embryo .arrow{width:28px;height:16px}
 .embryo__label{position:static;font-family:var(--font-display);font-weight:800;font-size:var(--fs-card-body);color:var(--orange-pressed);line-height:1;text-shadow:0 0 3px var(--cream),0 1px 0 var(--cream)}
 /* sources / howto */
