@@ -26,9 +26,9 @@
         "kind": "evolution",
         "enabled": true,
         "name": "Tyrannosaurus",
-        "button": "Evolucionar a Tyrannosaurus",
+        "button": "Evolucionar a Tyrannosaurus (final alternativo)",
         "cost": 4,
-        "stages": [3],
+        "stages": [2],
         "requires": [],
         "outcome": "extinction",
         "body": {
@@ -36,14 +36,14 @@
           "scale": 2.2,
           "speed": 3.8,
           "runSpeed": 6.4,
-          "_nota": "Modelo provisorio: el Herrerasaurus de la etapa 1 (amenaza) escalado, hasta tener un T. rex propio."
+          "_nota": "Se ofrece en la etapa 3 (Maastrichtiano, cuando cae el asteroide). Modelo provisorio: el Herrerasaurus de la etapa 1 (ahora v2) escalado, hasta tener un T. rex propio."
         },
         "banner": "¡Ahora eres un Tyrannosaurus!",
         "label": "No hay dónde esconderse. ",
         "seconds": 14,
         "ending": {
-          "kicker": "Final malo",
-          "title": "Final malo: ¡extinción!",
+          "kicker": "Final alternativo",
+          "title": "Final alternativo: ¡extinción!",
           "text": "Te volviste un Tyrannosaurus… pero el asteroide de hace unos 66 millones de años no hizo distinciones. Los dinosaurios no avianos se extinguieron; las aves sobrevivieron.",
           "button": "Reintentar"
         }

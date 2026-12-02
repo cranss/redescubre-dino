@@ -168,7 +168,7 @@
         },
         {
           "id": "lizard_prey",
-          "name": "",
+          "name": "reptil pequeño",
           "shape": "lizard",
           "color": "#6b8f4a",
           "scale": 0.45,
@@ -199,7 +199,7 @@
           "name": "Saurosuchus",
           "shape": "croc",
           "color": "#5c5f4a",
-          "scale": 1.9,
+          "scale": 2.4,
           "speed": 2.7,
           "count": 1,
           "aggro": 6,
@@ -290,14 +290,14 @@
           "name": "Juravenator",
           "shape": "dino",
           "color": "#6f8a52",
-          "scale": 1.3,
+          "scale": 0.95,
           "speed": 3.9,
           "count": 1,
           "aggro": 7,
           "damage": 1,
           "behavior": "chase",
           "roar": "roar_small",
-          "fit": 2,
+          "fit": 1.5,
           "suffix": " · compartió la isla"
         },
         {
@@ -305,14 +305,14 @@
           "name": "Compsognathus",
           "shape": "dino",
           "color": "#b58a4e",
-          "scale": 0.9,
+          "scale": 1.2,
           "speed": 4.4,
           "count": 1,
           "aggro": 6,
           "damage": 1,
           "behavior": "chase",
           "roar": "roar_small",
-          "fit": 1.4,
+          "fit": 1.8,
           "suffix": " · compartió la isla"
         }
       ],
@@ -347,7 +347,7 @@
         "period": "Cretácico final · hace 66,7 millones de años",
         "place": "actual Bélgica"
       },
-      "intro": "Hace 66,7 millones de años eres pequeño y vives cerca del suelo, junto al mar. Un asteroide se acerca: ser así te ayudará a sobrevivir.",
+      "intro": "Hace 66,7 millones de años eres pequeño y vives cerca del suelo, junto al mar. Poco después, geológicamente, caerá un asteroide: ser así te ayudará a sobrevivir.",
       "sources": [
         "S21",
         "S23",
@@ -415,7 +415,7 @@
       "escape": {
         "title": "El asteroide",
         "kicker": "Hace unos 66 millones de años",
-        "text": "Hace unos 66 millones de años cae un asteroide. Los dinosaurios gigantes se extinguen. Sobreviven unas pocas aves pequeñas, de hábitos terrestres.",
+        "text": "Hace unos 66 millones de años cae un asteroide. Los dinosaurios no avianos se extinguen. Sobreviven unas pocas aves pequeñas, de hábitos terrestres.",
         "volcanoNote": "Los volcanes del Decán también estaban activos, pero la evidencia apunta al asteroide.",
         "sources": [
           "S23",
@@ -460,7 +460,7 @@
         "period": "Holoceno · hace unos 3.500 años",
         "place": "sudeste asiático"
       },
-      "intro": "Hace unos 3.500 años, en el sudeste asiático, los gallos selváticos empiezan a vivir con las personas. Nace la gallina doméstica.",
+      "intro": "Hace unos 3.500 años, en el sudeste asiático, los gallos selváticos empiezan a vivir con las personas. Los restos de gallina doméstica más antiguos y seguros son de esa época.",
       "sources": [
         "S29"
       ],
@@ -562,7 +562,7 @@
     },
     "fact": {
       "kicker": "Dato real: sale del huevo",
-      "text": "El embrión de pollo parte con un peroné largo, como el de un dinosaurio. Lo comprobó la U. de Chile.",
+      "text": "Al principio tibia y peroné miden casi lo mismo, como en los dinosaurios no avianos; después el peroné se acorta. Lo comprobó la U. de Chile. La gallina es un dinosaurio: un ave, no una transformación.",
       "sources": [
         "S1",
         "W3"
