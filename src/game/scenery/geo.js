@@ -3,9 +3,9 @@
  * fronda «espina de pescado» y copas/arbustos con ruido (normales suaves).
  */
 import * as THREE from 'three';
-import { mergeVertices } from '../../../vendor/jsm/utils/BufferGeometryUtils.js?v=315faec-music';
-import { noise3, fbm3 } from './rocks.js?v=315faec-music';
-import { ATLAS } from './atlasData.js?v=315faec-music';
+import { mergeVertices } from '../../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1202b';
+import { noise3, fbm3 } from './rocks.js?v=dep1202b';
+import { ATLAS } from './atlasData.js?v=dep1202b';
 
 const WHITE = [(ATLAS.white.r[0] + ATLAS.white.r[2]) / 2, (ATLAS.white.r[1] + ATLAS.white.r[3]) / 2];
 
