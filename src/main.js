@@ -1,0 +1,103 @@
+/**
+ * Arranque: calidad → renderer → luces/cielo → UI → juego. Parámetros de URL
+ * (pruebas y video del jurado):
+ *   ?quality=low|high   calidad (si no, 'high' y baja sola si el FPS no da)
+ *   ?demo=1             piloto automático (para grabar el corte de 1 minuto)
+ *   ?cards=auto         las tarjetas se cierran solas a los 4 s
+ *   ?stage=N            parte directo en la etapa N (1..4)
+ *   ?shot=play|evolve|escape|ending   escenas para capturas
+ */
+import * as THREE from 'three';
+import { resolveQuality, presetFor, saveQuality } from './engine/quality.js';
+import { createRenderer, addLights, createSky } from './engine/renderer.js';
+import { createFollowCamera } from './engine/camera.js';
+import { createInput } from './engine/input.js';
+import { createTouchControls } from './engine/touch.js';
+import { createBlobShadows } from './engine/blobShadows.js';
+import { installAudioUnlock, setMuted } from './engine/audio.js';
+import { createUI } from './game/ui.js';
+import { createGame } from './game/game.js';
+
+const params = new URLSearchParams(location.search);
+const app = document.getElementById('app');
+
+async function boot() {
+  const q = resolveQuality();
+  let level = q.level;
+  let preset = presetFor(level);
+  const { renderer, scene, camera } = createRenderer(app, preset);
+  const lights = addLights(scene, preset);
+  const sky = createSky(scene, { fog: preset.fog, radius: preset.far });
+  const blob = createBlobShadows(scene);
+  const cam = createFollowCamera(camera);
+  const input = createInput(window);
+  const ui = createUI(app);
+  const touch = createTouchControls(app, input);
+  installAudioUnlock();
+
+  const data = await (await fetch('data/stages.json', { cache: 'no-cache' })).json();
+  const game = createGame({
+    data, scene, camera, cam, lights, sky, blob, ui, input,
+    getPreset: () => preset,
+    opts: { demo: params.get('demo') === '1', seed: Number(params.get('seed')) || undefined }
+  });
+
+  // calidad en caliente (toggle o baja automática): sombras reales ↔ blob
+  function applyQuality(next) {
+    level = next; preset = presetFor(level);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, preset.maxPixelRatio));
+    renderer.shadowMap.enabled = !!preset.shadows;
+    lights.sun.castShadow = !!preset.shadows;
+    if (preset.shadows) lights.sun.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
+    scene.traverse((o) => {
+      if (o.isMesh && o.material) {
+        if (o.name !== 'sky' && !o.userData?.isBlobShadow) o.castShadow = !!preset.shadows && o.geometry?.type !== 'CircleGeometry' && !o.material.transparent && !o.material.isMeshBasicMaterial;
+        [].concat(o.material).forEach((m) => { m.needsUpdate = true; });
+      }
+    });
+    scene.fog.near = preset.fog[0]; scene.fog.far = preset.fog[1];
+    camera.far = preset.far; camera.updateProjectionMatrix();
+  }
+  let muted = false;
+  ui.bindOptions({
+    quality: { get: () => level, toggle: () => { applyQuality(level === 'high' ? 'low' : 'high'); saveQuality(level); } },
+    sound: { get: () => !muted, toggle: () => { muted = !muted; setMuted(muted); } }
+  });
+
+  // bucle: dt con tope; muestreo de FPS los primeros 5 s de juego
+  const clock = new THREE.Clock();
+  let fpsT = 0; let fpsN = 0; let autoChecked = q.explicit;
+  function frame() {
+    const dt = Math.min(0.05, clock.getDelta());
+    game.update(dt);
+    sky.mesh.position.copy(camera.position);
+    renderer.render(scene, camera);
+    if (!autoChecked && game.api.state.mode === 'play') {
+      fpsT += dt; fpsN += 1;
+      if (fpsT >= 5) {
+        autoChecked = true;
+        if (fpsN / fpsT < 40 && level === 'high') { applyQuality('low'); ui.banner('Calidad ajustada: Baja', 1500); }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  window.__dino = { ...game.api, applyQuality, renderer, scene, touch };
+  const shot = params.get('shot');
+  const stage = Number(params.get('stage'));
+  if (shot === 'play') { game.api.skipToStage(0); game.api.setDemo(true); }
+  else if (shot === 'evolve') { game.api.skipToStage(0); game.api.setDemo(true); setTimeout(() => game.api.forceEvolve(), 1500); }
+  else if (shot === 'escape') { game.api.skipToStage(3); game.api.setDemo(true); }
+  else if (shot === 'ending') game.api.ending();
+  else if (stage >= 1) { game.api.showIntro(stage - 1); }
+  else game.api.start();
+
+  if (params.get('cards') === 'auto') setInterval(() => { if (ui.cardOpen()) ui.close(); }, 4000);
+  document.body.classList.add('is-ready');
+  requestAnimationFrame(frame);
+}
+
+boot().catch((err) => {
+  console.error(err);
+  app.innerHTML = `<div class="fatal">No se pudo iniciar el juego (${String(err?.message || err)}). Prueba con otro navegador.</div>`;
+});

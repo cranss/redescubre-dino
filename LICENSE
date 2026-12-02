@@ -1,0 +1,28 @@
+Copyright © 2026 Fabulaser SpA / Cristián Salinas. Todos los derechos reservados.
+
+"Las aves son los últimos dinosaurios" (redescubre-dino) — código, arte, modelos,
+textos y audio.
+
+Licencia otorgada a los organizadores del concurso
+Se otorga a los organizadores del concurso Chile Re-Descubre (Congreso Futuro)
+una licencia no exclusiva, gratuita (libre de regalías), mundial y por el plazo
+del concurso y su difusión, para exhibir, jugar, reproducir y distribuir este
+juego, sin modificarlo, con el fin de evaluar el concurso, exhibirlo en sus
+instancias y promocionarlo (incluyendo capturas de pantalla y video).
+
+Fuera de lo anterior, no se concede ningún otro derecho. Que el repositorio sea
+público no implica licencia de uso, copia, modificación ni redistribución.
+
+Componentes de terceros (con sus propias licencias):
+- three.js (vendor/three.module.js, vendor/jsm/): licencia MIT,
+  Copyright © 2010-2023 three.js authors.
+- Modelos 3D generados con Tripo3D (cuando se incluyan): uso según los
+  términos de la cuenta Pro de Fabulaser en Tripo3D.
+
+----
+
+Copyright © 2026 Fabulaser SpA / Cristián Salinas. All rights reserved.
+A non-exclusive, royalty-free license is granted to the organizers of the
+Chile Re-Descubre contest (Congreso Futuro) to exhibit, play, reproduce and
+distribute this game, unmodified, for the contest and its promotion. No other
+rights are granted. Third-party components keep their own licenses (three.js: MIT).

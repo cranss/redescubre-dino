@@ -1,0 +1,55 @@
+/* UI provisoria (Botdolf la reemplaza). Limpia, legible en celu y en proyector. */
+:root { --ink: #fff8ec; --bg: rgba(18, 26, 38, .82); --accent: #f2a541; --ok: #7cc36a; --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2a3a; color: var(--ink); font-family: var(--font);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+#app { position: fixed; inset: 0; }
+.game-canvas { display: block; width: 100%; height: 100%; }
+.is-hidden { display: none !important; }
+
+.hud { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: min(320px, 70vw);
+  padding: 10px 12px; background: var(--bg); border-radius: 12px; font-size: 14px; line-height: 1.25; pointer-events: none; }
+.hud__stage b { display: block; font-size: 16px; color: var(--accent); }
+.hud__species { font-size: 12px; opacity: .8; }
+.hud__goal { margin-top: 8px; }
+.hud__label { font-weight: 700; }
+.bar { height: 10px; margin-top: 4px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; }
+.bar--thin { height: 6px; }
+.bar__fill { display: block; height: 100%; background: var(--ok); transform-origin: left; transform: scaleX(0); transition: transform .15s; }
+.hud__energy { background: #6cc4f0; }
+.hud__row { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.hud__lives { color: #ff6b6b; letter-spacing: 2px; }
+.hud__stamina { margin-top: 6px; font-size: 11px; opacity: .85; }
+
+.opts { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 6px; z-index: 5; }
+.opt { font: 600 12px var(--font); color: var(--ink); background: var(--bg); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+
+.card { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 16, 24, .55); z-index: 10; cursor: pointer; padding: 16px; }
+.card__box { width: min(560px, 100%); padding: 26px 26px 18px; background: var(--bg); border-radius: 18px; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.4);
+  animation: cardIn .35s ease-out; }
+@keyframes cardIn { from { transform: translateY(16px) scale(.97); opacity: 0; } }
+.card__kicker { margin: 0 0 6px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.card__title { margin: 0; font-size: clamp(24px, 5vw, 38px); line-height: 1.1; }
+.card__sub { margin: 6px 0 0; font-size: 15px; font-weight: 500; opacity: .8; }
+.card__text { margin: 14px 0 0; font-size: 16px; line-height: 1.45; }
+.card__extra { margin: 12px 0 0; font-size: 14px; color: #ffd68a; }
+.card__btn { margin-top: 18px; font: 700 17px var(--font); color: #1d2a3a; background: var(--accent); border: 0; border-radius: 999px; padding: 12px 28px; cursor: pointer; }
+.card__hint { margin: 10px 0 0; font-size: 12px; opacity: .6; }
+.card[data-variant="ending"] .card__title { font-size: clamp(30px, 7vw, 52px); }
+.card[data-variant="dead"] .card__kicker { color: #ff8a7a; }
+
+.banner { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: var(--bg);
+  font-size: clamp(18px, 4vw, 28px); font-weight: 800; color: var(--accent); pointer-events: none; z-index: 6; }
+
+.touch-ui { display: none; }
+.touch-ui.is-on { display: block; }
+.joy { position: absolute; left: 30px; bottom: 40px; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.25); opacity: .55; pointer-events: none; }
+.joy.is-active { opacity: 1; }
+.joy__knob { position: absolute; left: 34px; top: 34px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.75); }
+.run-btn { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: max(40px, env(safe-area-inset-bottom)); width: 92px; height: 92px; border-radius: 50%;
+  border: 0; background: rgba(242,165,65,.85); color: #1d2a3a; font: 800 16px var(--font); }
+.run-btn.is-down { transform: scale(.92); background: var(--accent); }
+.fatal { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
+/* Final: la tarjeta abajo para que se vea el pollo. */
+.card[data-variant="ending"] { place-items: end center; background: linear-gradient(transparent 55%, rgba(10,16,24,.55)); }
+.card[data-variant="ending"] .card__box { margin-bottom: max(16px, env(safe-area-inset-bottom)); }

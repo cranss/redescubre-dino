@@ -1,0 +1,17 @@
+# secretos y entorno
+.env
+.env.*
+*.env
+*.key
+*.pem
+secrets/
+# herramientas / temporales
+node_modules/
+.DS_Store
+*.log
+tmp/
+.cache/
+# fuentes pesadas de modelos (solo se sirven los GLB optimizados en models/)
+models-src/
+*.blend
+*.fbx

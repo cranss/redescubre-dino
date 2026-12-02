@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "_nota": "TEXTOS Y ESPECIES PROVISORIOS. Se reemplazan con la lista revisada de Xditor (debe ser científicamente correcta). No inventar datos acá.",
+  "title": {
+    "title": "Las aves son los últimos dinosaurios",
+    "subtitle": "Chile Re-Descubre · Congreso Futuro",
+    "text": "Come bichos más chicos, arranca de los más grandes y evoluciona hasta... bueno, ya vas a ver.",
+    "button": "Jugar"
+  },
+  "stages": [
+    {
+      "id": "etapa-1",
+      "type": "forage",
+      "title": "Etapa 1",
+      "species": "[Especie etapa 1 · pendiente Xditor]",
+      "era": "[Período · pendiente]",
+      "intro": "[Texto informativo de la etapa 1 · pendiente de revisión científica]",
+      "model": {
+        "id": "stage1-player",
+        "shape": "dino",
+        "color": "#7cb35a"
+      },
+      "scale": 0.55,
+      "speed": 3.4,
+      "runSpeed": 6.0,
+      "lives": 3,
+      "evolveAt": 5,
+      "arena": {
+        "radius": 20,
+        "ground": "#9c8a5a",
+        "skyTop": "#6fb4e8",
+        "skyHorizon": "#f4dcb4"
+      },
+      "prey": [
+        {
+          "id": "stage1-prey-a",
+          "name": "[presa · pendiente]",
+          "shape": "bug",
+          "color": "#f2c230",
+          "scale": 0.4,
+          "speed": 1.4,
+          "count": 12,
+          "points": 1
+        }
+      ],
+      "predators": [
+        {
+          "id": "stage1-pred-a",
+          "name": "[depredador · pendiente]",
+          "shape": "dino",
+          "color": "#b5482f",
+          "scale": 1.5,
+          "speed": 3.5,
+          "count": 1,
+          "aggro": 7,
+          "damage": 1
+        }
+      ]
+    },
+    {
+      "id": "etapa-2",
+      "type": "forage",
+      "title": "Etapa 2",
+      "species": "[Especie etapa 2 · pendiente Xditor]",
+      "era": "[Período · pendiente]",
+      "intro": "[Texto informativo de la etapa 2 · pendiente de revisión científica]",
+      "model": {
+        "id": "stage2-player",
+        "shape": "dino",
+        "color": "#5f9e6e"
+      },
+      "scale": 0.8,
+      "speed": 3.8,
+      "runSpeed": 6.6,
+      "lives": 3,
+      "evolveAt": 6,
+      "arena": {
+        "radius": 22,
+        "ground": "#7f8f52",
+        "skyTop": "#5ea8e0",
+        "skyHorizon": "#e8e2bc"
+      },
+      "prey": [
+        {
+          "id": "stage1-prey-a",
+          "name": "[presa · pendiente]",
+          "shape": "bug",
+          "color": "#f2c230",
+          "scale": 0.42,
+          "speed": 1.5,
+          "count": 6,
+          "points": 1
+        },
+        {
+          "id": "stage2-prey-b",
+          "name": "[presa · pendiente]",
+          "shape": "critter",
+          "color": "#c98f5a",
+          "scale": 0.4,
+          "speed": 2.2,
+          "count": 5,
+          "points": 2
+        }
+      ],
+      "predators": [
+        {
+          "id": "stage2-pred-a",
+          "name": "[depredador · pendiente]",
+          "shape": "dino",
+          "color": "#8f3a52",
+          "scale": 2.0,
+          "speed": 3.9,
+          "count": 2,
+          "aggro": 7,
+          "damage": 1
+        }
+      ]
+    },
+    {
+      "id": "etapa-3",
+      "type": "forage",
+      "title": "Etapa 3",
+      "species": "[Especie etapa 3 · pendiente Xditor]",
+      "era": "[Período · pendiente]",
+      "intro": "[Texto informativo de la etapa 3 · pendiente de revisión científica]",
+      "model": {
+        "id": "stage3-player",
+        "shape": "dino",
+        "color": "#4f8fb0",
+        "feathers": true
+      },
+      "scale": 0.95,
+      "speed": 4.2,
+      "runSpeed": 7.2,
+      "lives": 3,
+      "evolveAt": 6,
+      "arena": {
+        "radius": 24,
+        "ground": "#6f8a4c",
+        "skyTop": "#4f9ad8",
+        "skyHorizon": "#dfe8c8"
+      },
+      "prey": [
+        {
+          "id": "stage2-prey-b",
+          "name": "[presa · pendiente]",
+          "shape": "critter",
+          "color": "#c98f5a",
+          "scale": 0.45,
+          "speed": 2.4,
+          "count": 10,
+          "points": 1
+        }
+      ],
+      "predators": [
+        {
+          "id": "stage2-pred-a",
+          "name": "[depredador · pendiente]",
+          "shape": "dino",
+          "color": "#8f3a52",
+          "scale": 2.4,
+          "speed": 4.3,
+          "count": 2,
+          "aggro": 8,
+          "damage": 1
+        }
+      ]
+    },
+    {
+      "id": "etapa-4",
+      "type": "escape",
+      "title": "Etapa 4 · ¡Extinción!",
+      "species": "[Especie etapa 4 · pendiente Xditor]",
+      "era": "[Evento de extinción · pendiente]",
+      "intro": "[Texto informativo de la extinción · pendiente de revisión científica]. ¡Esquiva lo que cae y aguanta hasta que pase!",
+      "model": {
+        "id": "stage4-player",
+        "shape": "dino",
+        "color": "#c7a25a",
+        "feathers": true
+      },
+      "scale": 0.7,
+      "speed": 4.6,
+      "runSpeed": 7.6,
+      "lives": 3,
+      "escape": {
+        "seconds": 10,
+        "meteorEvery": 0.55,
+        "meteorRadius": 1.6,
+        "warn": 1.0
+      },
+      "arena": {
+        "radius": 22,
+        "ground": "#5a4636",
+        "skyTop": "#5b2f2a",
+        "skyHorizon": "#e0804a",
+        "volcano": true
+      },
+      "prey": [],
+      "predators": []
+    }
+  ],
+  "ending": {
+    "type": "chicken",
+    "title": "¡Lo lograste!",
+    "subtitle": "Eres... un pollo.",
+    "text": "[Texto final · pendiente de revisión científica: las aves actuales descienden de dinosaurios terópodos]",
+    "model": {
+      "id": "final-chicken",
+      "shape": "chicken",
+      "color": "#fbf6ec"
+    },
+    "button": "Jugar de nuevo"
+  }
+}
