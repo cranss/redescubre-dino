@@ -41,6 +41,7 @@ async function boot() {
 
   const data = await (await fetch('data/stages.json', { cache: 'no-cache' })).json();
   try { data.copy = await (await fetch('data/copy.es-CL.json', { cache: 'no-cache' })).json(); } catch { data.copy = {}; }
+  try { data.sprites = await (await fetch('ui/sprites/sprites.json', { cache: 'no-cache' })).json(); } catch { data.sprites = { sprites: [] }; }
   const ui = createUI(app, data);
   const touch = bindKitControls(ui.root, input);
   const game = createGame({
@@ -103,6 +104,7 @@ async function boot() {
   else if (shot === 'dato') game.api.dato();
   else if (shot === 'howto') game.api.howto();
   else if (shot === 'title') game.api.start();
+  else if (shot === 'flap') { game.api.skipToStage(1); game.api.setDemo(true); setTimeout(() => game.api.flap(), 900); }
   else if (Number(params.get('skip')) >= 1) game.api.skipToStage(Number(params.get('skip')) - 1);
   else if (stage >= 1) { game.api.showIntro(stage - 1); }
   else game.api.start();

@@ -11,12 +11,13 @@
   },
   "howto": {
     "title": "Cómo jugar",
-    "text": "Corre, come y esquiva. ¡Evoluciona antes de que se acabe el tiempo!",
+    "text": "Corre, come y esquiva. ¡Sobrevive y salta a la siguiente era!",
     "move": "Mueve",
     "jump": "Salta o aletea",
     "keys": "Flechas o WASD",
     "space": "Espacio",
-    "go": "¡Vamos!"
+    "go": "¡Vamos!",
+    "_note": "v1.3: line approved by Xditor 12:45 (round 4). Replaces «¡Sobrevive y evoluciona!» (an individual does not evolve; lineages do). Previous timer line was dropped in v1.2."
   },
   "hud": {
     "points": "puntos",
@@ -35,7 +36,8 @@
       "+25",
       "+50"
     ],
-    "_notes": "Timer chip is OPTIONAL (Xditor/Cranss: no 60 s global countdown; per-stage only, Geón can hide it). Stage badge shows n de 4."
+    "_notes": "Timer chip is OPTIONAL and only used in the stage-3 escape (Xditor/Cranss: no global countdown, no per-stage timer elsewhere). Stage badge shows n de 4. Stage 2 uses the flap (wing) button; other stages the arrow button.",
+    "flap": "Aletear"
   },
   "continue": "Continuar",
   "bridge": {

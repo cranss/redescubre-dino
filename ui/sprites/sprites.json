@@ -1,0 +1,449 @@
+{
+  "version": "1.3",
+  "style": "E Risografía; GenerateImage (Cranss-approved) from stage-1 drafts + E art as style reference; Real-ESRGAN x4; chroma-keyed; trimmed to alpha bbox",
+  "conventions": {
+    "one-frame-per-file": "Each sprite is a single static pose (no sheet). Frame = trimmed PNG/WebP, transparent background.",
+    "scale": "All files are authored at the SAME scale: stage players are ≈ 440 px tall (Eodromaeus 435, Archaeopteryx 440, Asteriornis 437, gallo 446). Render every sprite with the same CSS/canvas scale factor; do NOT normalise each sprite to a common width. Threat/obstacle files are already at their gameplay size relative to the player (not to real-life size).",
+    "facing": "Players are drawn facing RIGHT, threats/obstacles facing LEFT. Mirror horizontally (scaleX = -1) when the movement direction changes.",
+    "anchor": "Normalised inside the frame. mode=ground → feet contact line at the bottom-center (0.5, 1.0). mode=air / swim → centre (0.5, 0.5).",
+    "hitbox": "Suggested collision box, fractions of the frame (alpha bbox shrunk 12% per side). Tune in game.",
+    "labels": "The species name shown on screen is LIVE text from stages.json / copy.es-CL.json; use hudLabelSuffix only as a guide. Saurosuchus is NOT a dinosaur; stage 4 threats are names only; stage 2 threats are «compartió la isla».",
+    "memory": "WebP q88 for in-game use (≈40–140 KB each); PNG kept for editing. 15 sprites ≈ 1.3 MB as WebP."
+  },
+  "sprites": [
+    {
+      "id": "s1-player-eodromaeus",
+      "stage": 1,
+      "role": "player",
+      "species": "Eodromaeus",
+      "scientific": "Eodromaeus murphi",
+      "files": {
+        "png": "sprites/s1-player-eodromaeus.png",
+        "webp": "sprites/s1-player-eodromaeus.webp"
+      },
+      "frame": {
+        "w": 800,
+        "h": 435
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "right",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.121,
+        "w": 0.757,
+        "h": 0.755
+      },
+      "hudLabelSuffix": null,
+      "realSize": "≈1,2 m [VERIFICAR: fuente secundaria]",
+      "notes": "Pariente de los primeros terópodos (no «abuelo literal»)."
+    },
+    {
+      "id": "s1-threat-herrerasaurus",
+      "stage": 1,
+      "role": "threat",
+      "species": "Herrerasaurus",
+      "scientific": "Herrerasaurus ischigualastensis",
+      "files": {
+        "png": "sprites/s1-threat-herrerasaurus.png",
+        "webp": "sprites/s1-threat-herrerasaurus.webp"
+      },
+      "frame": {
+        "w": 900,
+        "h": 527
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "left",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.121,
+        "w": 0.757,
+        "h": 0.756
+      },
+      "hudLabelSuffix": " · depredador",
+      "realSize": "3–6 m (carnívoro 25–250 kg, S12)",
+      "notes": "Draft v1.0 promovido; paleta oliva oscura = amenaza."
+    },
+    {
+      "id": "s1-threat-saurosuchus",
+      "stage": 1,
+      "role": "threat",
+      "species": "Saurosuchus",
+      "scientific": "Saurosuchus galilei",
+      "files": {
+        "png": "sprites/s1-threat-saurosuchus.png",
+        "webp": "sprites/s1-threat-saurosuchus.webp"
+      },
+      "frame": {
+        "w": 1100,
+        "h": 383
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "left",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.122,
+        "w": 0.758,
+        "h": 0.754
+      },
+      "hudLabelSuffix": " · depredador",
+      "realSize": ">5 m (>250 kg, S12)",
+      "notes": "v1.3: doble fila de osteodermos bajos y planos (sin cresta alta). NO es dinosaurio: reptil pariente de los cocodrilos. Tooltip: «reptil pariente de los cocodrilos». Cráneo alto y angosto y postura cuadrúpeda erguida se mantienen."
+    },
+    {
+      "id": "s2-player-archaeopteryx-run",
+      "stage": 2,
+      "role": "player",
+      "species": "Archaeopteryx",
+      "scientific": "Archaeopteryx lithographica",
+      "files": {
+        "png": "sprites/s2-player-archaeopteryx-run.png",
+        "webp": "sprites/s2-player-archaeopteryx-run.webp"
+      },
+      "frame": {
+        "w": 760,
+        "h": 440
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "right",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.121,
+        "w": 0.757,
+        "h": 0.755
+      },
+      "hudLabelSuffix": null,
+      "realSize": "tamaño de urraca/cuervo [VERIFICAR]",
+      "notes": "Pose en carrera con alas semiabiertas (suelo)."
+    },
+    {
+      "id": "s2-player-archaeopteryx-flap",
+      "stage": 2,
+      "role": "player",
+      "species": "Archaeopteryx",
+      "scientific": "Archaeopteryx lithographica",
+      "files": {
+        "png": "sprites/s2-player-archaeopteryx-flap.png",
+        "webp": "sprites/s2-player-archaeopteryx-flap.webp"
+      },
+      "frame": {
+        "w": 667,
+        "h": 455
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "facing": "right",
+      "mode": "air",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.121,
+        "w": 0.757,
+        "h": 0.755
+      },
+      "hudLabelSuffix": null,
+      "realSize": "tamaño de urraca/cuervo [VERIFICAR]",
+      "notes": "Pose de aleteo corto (salto/aleteo). Misma escala que la pose de carrera. Ancla al centro; alinear el pecho con el de la pose en suelo."
+    },
+    {
+      "id": "s2-threat-juravenator",
+      "stage": 2,
+      "role": "threat",
+      "species": "Juravenator",
+      "scientific": "Juravenator starki",
+      "files": {
+        "png": "sprites/s2-threat-juravenator.png",
+        "webp": "sprites/s2-threat-juravenator.webp"
+      },
+      "frame": {
+        "w": 600,
+        "h": 331
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "left",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.12,
+        "y": 0.119,
+        "w": 0.759,
+        "h": 0.755
+      },
+      "hudLabelSuffix": " · compartió la isla",
+      "realSize": "~75 cm (ejemplar conocido, juvenil; similar a Compsognathus). NO mostrar cifra de tamaño en pantalla.",
+      "notes": "v1.3: sin franjas, tono neutro gris-marrón; exportado al tamaño de Compsognathus (600 px de ancho). Rotular «compartió la isla»; NADA que implique que cazaba a Archaeopteryx."
+    },
+    {
+      "id": "s2-threat-compsognathus",
+      "stage": 2,
+      "role": "threat",
+      "species": "Compsognathus",
+      "scientific": "Compsognathus longipes",
+      "files": {
+        "png": "sprites/s2-threat-compsognathus.png",
+        "webp": "sprites/s2-threat-compsognathus.webp"
+      },
+      "frame": {
+        "w": 600,
+        "h": 350
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "left",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.12,
+        "y": 0.122,
+        "w": 0.757,
+        "h": 0.753
+      },
+      "hudLabelSuffix": " · compartió la isla",
+      "realSize": "≈0,7 m",
+      "notes": "Rotular «compartió la isla»; mismo criterio que Juravenator."
+    },
+    {
+      "id": "s3-player-asteriornis",
+      "stage": 3,
+      "role": "player",
+      "species": "Asteriornis",
+      "scientific": "Asteriornis maastrichtensis",
+      "files": {
+        "png": "sprites/s3-player-asteriornis.png",
+        "webp": "sprites/s3-player-asteriornis.webp"
+      },
+      "frame": {
+        "w": 500,
+        "h": 465
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "right",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.121,
+        "w": 0.755,
+        "h": 0.755
+      },
+      "hudLabelSuffix": null,
+      "realSize": "~394 g (S21); no rotular un tamaño en pantalla",
+      "notes": "v1.3: menos codorniz; cuerpo más esbelto, patas claramente largas (ave de orilla), plumaje neutro. Un poco más alto que los otros jugadores por las patas."
+    },
+    {
+      "id": "s3-threat-mosasaurus",
+      "stage": 3,
+      "role": "threat",
+      "species": "Mosasaurus",
+      "scientific": "Mosasaurus hoffmannii",
+      "files": {
+        "png": "sprites/s3-threat-mosasaurus.png",
+        "webp": "sprites/s3-threat-mosasaurus.webp"
+      },
+      "frame": {
+        "w": 1400,
+        "h": 352
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "facing": "left",
+      "mode": "swim",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.12,
+        "y": 0.122,
+        "w": 0.758,
+        "h": 0.754
+      },
+      "hudLabelSuffix": " · depredador",
+      "realSize": ">10 m",
+      "notes": "Reptil marino (no dinosaurio). Solo en la zona de orilla; ancla al centro."
+    },
+    {
+      "id": "s4-player-gallo-selvatico",
+      "stage": 4,
+      "role": "player",
+      "species": "Gallo selvático",
+      "scientific": "Gallus gallus",
+      "files": {
+        "png": "sprites/s4-player-gallo-selvatico.png",
+        "webp": "sprites/s4-player-gallo-selvatico.webp"
+      },
+      "frame": {
+        "w": 470,
+        "h": 446
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "right",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.121,
+        "w": 0.755,
+        "h": 0.755
+      },
+      "hudLabelSuffix": null,
+      "realSize": "≈0,6–0,7 m",
+      "notes": "Macho de gallo bankiva/selvático rojo (más esbelto que gallo de corral)."
+    },
+    {
+      "id": "s4-threat-aguila-serpentaria",
+      "stage": 4,
+      "role": "threat",
+      "species": "Águila serpentaria",
+      "scientific": "Spilornis cheela",
+      "files": {
+        "png": "sprites/s4-threat-aguila-serpentaria.png",
+        "webp": "sprites/s4-threat-aguila-serpentaria.webp"
+      },
+      "frame": {
+        "w": 800,
+        "h": 585
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "facing": "left",
+      "mode": "air",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.121,
+        "w": 0.757,
+        "h": 0.756
+      },
+      "hudLabelSuffix": "",
+      "realSize": "≈0,5–0,7 m",
+      "notes": "Solo el nombre, sin «depredador» (lista de guías locales [VERIFICAR])."
+    },
+    {
+      "id": "s4-threat-gato-pescador",
+      "stage": 4,
+      "role": "threat",
+      "species": "Gato pescador",
+      "scientific": "Prionailurus viverrinus",
+      "files": {
+        "png": "sprites/s4-threat-gato-pescador.png",
+        "webp": "sprites/s4-threat-gato-pescador.webp"
+      },
+      "frame": {
+        "w": 720,
+        "h": 338
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "left",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.136,
+        "y": 0.12,
+        "w": 0.744,
+        "h": 0.758
+      },
+      "hudLabelSuffix": "",
+      "realSize": "cola ≈ 1/3 del cuerpo (cabeza–rabadilla)",
+      "notes": "v1.3: cola acortada a ~1/3 de la longitud cabeza-cuerpo. Solo el nombre, sin «depredador» ([VERIFICAR])."
+    },
+    {
+      "id": "s4-threat-serpiente",
+      "stage": 4,
+      "role": "threat",
+      "species": "Serpiente",
+      "scientific": "(genérica)",
+      "files": {
+        "png": "sprites/s4-threat-serpiente.png",
+        "webp": "sprites/s4-threat-serpiente.webp"
+      },
+      "frame": {
+        "w": 900,
+        "h": 293
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "left",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.122,
+        "w": 0.757,
+        "h": 0.752
+      },
+      "hudLabelSuffix": "",
+      "realSize": "—",
+      "notes": "Solo el nombre, sin «depredador» ([VERIFICAR]). Genérica a propósito (especie no verificada)."
+    },
+    {
+      "id": "s5-player-gallina",
+      "stage": 5,
+      "role": "player",
+      "species": "Gallina",
+      "scientific": "Gallus gallus domesticus",
+      "files": {
+        "png": "sprites/s5-player-gallina.png",
+        "webp": "sprites/s5-player-gallina.webp"
+      },
+      "frame": {
+        "w": 440,
+        "h": 554
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "facing": "right",
+      "mode": "ground",
+      "scale": 1.0,
+      "hitbox": {
+        "x": 0.121,
+        "y": 0.121,
+        "w": 0.755,
+        "h": 0.756
+      },
+      "hudLabelSuffix": null,
+      "realSize": "—",
+      "notes": "Forma final (medidor 5/5), mismo color/proporciones que la gallina de la pantalla final."
+    }
+  ]
+}

@@ -43,8 +43,19 @@ export function bindKitControls(root, input) {
   bindPad(dpad);
 
   if (jump) {
-    const on = (e) => { e.preventDefault(); input.setRunTouch(true); jump.classList.add('is-down'); };
-    const off = (e) => { e.preventDefault(); input.setRunTouch(false); jump.classList.remove('is-down'); };
+    const isFlap = () => jump.classList.contains('is-flap') || jump.getAttribute('data-act') === 'flap';
+    const on = (e) => {
+      e.preventDefault();
+      if (isFlap()) { input.setFlapTouch?.(true); input.queueFlap?.(); }
+      else input.setRunTouch(true);
+      jump.classList.add('is-down');
+    };
+    const off = (e) => {
+      e.preventDefault();
+      if (isFlap()) input.setFlapTouch?.(false);
+      input.setRunTouch(false);
+      jump.classList.remove('is-down');
+    };
     jump.addEventListener('pointerdown', on);
     jump.addEventListener('pointerup', off);
     jump.addEventListener('pointercancel', off);

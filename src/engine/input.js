@@ -1,7 +1,8 @@
 /**
  * Teclado (adaptado de Webgeons InputManager, reducido): WASD / flechas para
  * mover, Shift (o K) para correr, Enter / Espacio para avanzar tarjetas.
- * El joystick táctil (touch.js) entra por setStick / setRunTouch.
+ * En juego, Espacio o J aletea (etapa 2). El joystick táctil entra por setStick / setRunTouch.
+ * El botón de aletear usa setFlapTouch / queueFlap.
  */
 const MOVE = {
   KeyW: [0, -1], ArrowUp: [0, -1],
@@ -16,10 +17,13 @@ export function createInput(target = window) {
   const down = new Set();
   const stick = { x: 0, z: 0 };
   let runTouch = false;
+  let flapTouch = false;
+  let flapQueued = false;
   const confirmListeners = new Set();
   const onDown = (e) => {
     if (MOVE[e.code] || RUN.has(e.code) || CONFIRM.has(e.code)) e.preventDefault();
     if (CONFIRM.has(e.code) && !e.repeat) confirmListeners.forEach((fn) => fn());
+    if ((e.code === 'Space' || e.code === 'KeyJ') && !e.repeat) flapQueued = true;
     down.add(e.code);
   };
   const onUp = (e) => down.delete(e.code);
@@ -44,6 +48,10 @@ export function createInput(target = window) {
     running() { if (runTouch) return true; for (const c of RUN) if (down.has(c)) return true; return false; },
     setStick(x, z) { stick.x = x; stick.z = z; },
     setRunTouch(v) { runTouch = !!v; },
+    setFlapTouch(v) { flapTouch = !!v; if (v) flapQueued = true; },
+    queueFlap() { flapQueued = true; },
+    consumeFlap() { const q = flapQueued; flapQueued = false; return q; },
+    flapping() { return flapTouch || down.has('Space') || down.has('KeyJ'); },
     confirm() { confirmListeners.forEach((fn) => fn()); },
     onConfirm(fn) { confirmListeners.add(fn); return () => confirmListeners.delete(fn); },
     /** Para pruebas / video: fija teclas a mano. */

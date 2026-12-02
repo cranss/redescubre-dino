@@ -38,6 +38,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     player: null, prey: [], threats: [], meteors: [], marks: [], fx: [], ash: null,
     stagePoints: 0, score: 0, lives: 3, maxLives: 3, energy: 1, invuln: 0,
     time: 0, t: 0, escapeLeft: 0, meteorClock: 0, evolveT: 0, shake: 0, stepClock: 0, eats: 0, wait: 0, waitFn: null,
+    airborne: false, flapVy: 0, flapBoost: 0, flapCD: 0, flapT: 0,
     knock: new THREE.Vector3(), demo: !!opts.demo, paused: false,
     sky: { top: new THREE.Color(), hor: new THREE.Color(), toTop: new THREE.Color(), toHor: new THREE.Color(), k: 1, dur: 3 }
   };
@@ -71,11 +72,12 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
    * Colisión con el terreno: si la arena tiene relieve (`arena.heightAt`, etapa 1), los bichos
    * que van por el suelo pisan la altura del terreno. Voladores (altura propia) y el lurker no.
    */
+  function groundY(x = 0, z = 0) {
+    return S.arena?.heightAt ? S.arena.heightAt(x, z) : 0;
+  }
   function snapToGround() {
-    const h = S.arena?.heightAt;
-    if (!h) return;
-    const put = (a) => { if (a && !a.dead) a.mesh.position.y = h(a.mesh.position.x, a.mesh.position.z); };
-    put(S.player);
+    const put = (a) => { if (a && !a.dead) a.mesh.position.y = groundY(a.mesh.position.x, a.mesh.position.z); };
+    if (!S.airborne) put(S.player);
     for (const a of S.prey) put(a);
     for (const a of S.threats) { const b = a.def?.behavior; if (b !== 'swoop' && b !== 'lurker') put(a); }
   }
@@ -129,6 +131,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.stagePoints = 0;
     S.maxLives = S.lives = st.lives || 3;
     S.energy = 1; S.invuln = 0; S.knock.set(0, 0, 0);
+    S.airborne = false; S.flapVy = 0; S.flapBoost = 0; S.flapCD = 0; S.flapT = 0;
     S.escapeLeft = 0; S.meteorClock = 0; S.eats = 0;
     ui.setStage({ ...st, n: i + 1 }, stages.length);
     cam.setZoom(0.75 + st.scale * 0.45);
@@ -162,6 +165,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       note: st.showLineageNote ? cfg.lineageNote : '',
       source: st.ui?.sourceChip,
       illustration: st.ui?.illustration,
+      stageN: i + 1,
       button: 'Continuar',
       lock: CARD_LOCK
     }, () => { stageReady.then(() => { S.mode = 'play'; ui.showHud(true); }); });
@@ -390,8 +394,40 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.energy = Math.max(0, Math.min(1, S.energy + (run ? -0.38 : 0.22) * dt));
     const sp = run ? S.stage.runSpeed : S.stage.speed;
     pl.vel.set(axis.x * sp, 0, axis.z * sp);
+    // Aleteo (solo etapa 2): salto corto + planeo y un empujón para escapar.
+    const canFlap = (S.stageIndex === 1) && S.mode === 'play';
+    S.flapCD = Math.max(0, S.flapCD - dt);
+    S.flapT = Math.max(0, S.flapT - dt);
+    const queued = input.consumeFlap?.() || false;
+    const wantFlap = canFlap && S.time > 0.3 && (queued || (S.demo && S.threats.some((q) => q.mesh.position.distanceTo(pl.mesh.position) < 4.6) && S.flapCD <= 0 && !S.airborne));
+    if (wantFlap && !S.airborne && S.flapCD <= 0) {
+      S.airborne = true;
+      S.flapVy = 6.4;
+      S.flapBoost = 8.2;
+      S.flapT = 0.62;
+      S.flapCD = 0.72;
+      S.invuln = Math.max(S.invuln, 0.42);
+      S.energy = Math.max(0, S.energy - 0.08);
+    }
+    if (S.airborne || S.flapBoost > 0) {
+      const faceX = moving ? axis.x : -Math.sin(pl.mesh.rotation.y);
+      const faceZ = moving ? axis.z : -Math.cos(pl.mesh.rotation.y);
+      const fl = Math.hypot(faceX, faceZ) || 1;
+      pl.vel.x += (faceX / fl) * S.flapBoost;
+      pl.vel.z += (faceZ / fl) * S.flapBoost;
+      S.flapBoost = Math.max(0, S.flapBoost - 14 * dt);
+    }
     pl.mesh.position.addScaledVector(pl.vel, dt).addScaledVector(S.knock, dt);
     S.knock.multiplyScalar(Math.exp(-6 * dt));
+    if (S.airborne) {
+      S.flapVy -= 22 * dt;
+      pl.mesh.position.y += S.flapVy * dt;
+      const gy = groundY(pl.mesh.position.x, pl.mesh.position.z);
+      if (pl.mesh.position.y <= gy) {
+        pl.mesh.position.y = gy;
+        S.airborne = false; S.flapVy = 0; S.flapBoost = 0;
+      }
+    }
     const lim = S.arena.radius - pl.radius;
     if (pl.mesh.position.length() > lim) pl.mesh.position.setLength(lim);
     if (pl.mesh.position.z < minZ()) pl.mesh.position.z = minZ();
@@ -660,7 +696,9 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         const v = best.mesh.position.clone().project(camera);
         const off = v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05;
         const rot = Math.atan2(v.y, v.x) * 180 / Math.PI;
-        ui.setThreat({ name: best.def.name, suffix: best.def.suffix || '', visible: true, rot: off ? rot : 0 });
+        // Las amenazas del kit miran a la izquierda; se reflejan si vienen desde la izquierda de la pantalla.
+        const mirror = v.x < 0;
+        ui.setThreat({ name: best.def.name, suffix: best.def.suffix || '', visible: true, rot: off ? rot : 0, mirror, stage: S.stageIndex + 1 });
       } else ui.setThreat({ visible: false });
     } else ui.setThreat({ visible: false });
   }
@@ -683,6 +721,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     sources() { sourcesCard(titleCard); },
     setDemo(v) { S.demo = !!v; },
     setPaused(v) { S.paused = !!v; },
+    flap() { input.queueFlap?.(); },
     /** Simula sin dibujar (pruebas de ritmo): avanza `seconds` a 30 Hz, cierra tarjetas y anota tiempos. */
     simulate(seconds, log = []) {
       for (let k = 0; k < seconds * 30; k++) {

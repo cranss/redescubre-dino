@@ -20,7 +20,8 @@ Una partida completa dura alrededor de 1 minuto. Los textos y fuentes vienen de 
 | Acción | Teclado | Celular / tablet |
 | --- | --- | --- |
 | Moverse | WASD o flechas | Palanca (cruz a la izquierda) |
-| Correr (gasta energía) | Shift (o K) | Botón naranja (el kit lo muestra como salto; el aleteo aún no está) |
+| Correr (gasta energía) | Shift (o K) | Botón naranja con flecha (etapas 1, 3 y 4) |
+| Aletear (solo etapa 2) | Espacio o J | Botón naranja con ala («Aletear»): un salto corto que ayuda a escapar |
 | Seguir / cerrar tarjeta | Enter, Espacio o clic | Tocar el botón o la pantalla |
 
 - Cómete los bichos más chicos para sumar puntos.
@@ -58,7 +59,7 @@ También sirve `npx serve .` o cualquier hosting estático.
 ```
 index.html            entrada (importmap → vendor/three.module.js)
 css/style.css         capas del juego, HUD sobre el 3D, paneles de pausa/accesibilidad
-ui/                   kit visual v1.1: tokens, tipografías OFL, fondos, cards, HUD, pantallas
+ui/                   kit visual v1.3: tokens, tipografías OFL, fondos, cards, HUD, sprites 2D
 data/stages.json      etapas: especie, ciencia, presas, amenazas, textos y campos de UI
 data/copy.es-CL.json  copys del kit (título, HUD, final, dato real, fuentes)
 src/main.js           arranque, calidad, bucle

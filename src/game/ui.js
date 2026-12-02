@@ -1,7 +1,9 @@
 /**
- * UI del kit Dinastía v1.1 (Botdolf). Todo el texto es HTML vivo, sale de
+ * UI del kit Dinastía v1.3 (Botdolf). Todo el texto es HTML vivo, sale de
  * data/copy.es-CL.json, data/stages.json y data/sourcesList. Nunca se hornea.
  */
+import { loadAtlas, spritesForStage, findSprite, applySprite, figureHtml } from './sprites.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (s) => String(s ?? '').replace(/\s*\[VERIFICAR[^\]]*\]/gi, '').trim();
 const $ = (el, sel) => el.querySelector(sel);
@@ -12,6 +14,7 @@ const I = {
   a11y: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><g fill="currentColor"><circle cx="24" cy="9" r="4.5"/><path d="M8 17H40V22H29.5V28L34 42H28.5L24 32L19.5 42H14L18.5 28V22H8Z"/></g></svg>',
   pause: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><g fill="currentColor"><rect x="11" y="9" width="9" height="30" rx="3"/><rect x="28" y="9" width="9" height="30" rx="3"/></g></svg>',
   jump: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path fill="currentColor" d="M24 6L40 24H30V42H18V24H8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  flap: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><defs><mask id="mfFlapHud" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M10 34C15 24 25 15 38 11M16 38C21 30 30 23 41 20M24 40C28 35 34 31 41 29" stroke="#000" stroke-width="2.4" stroke-linecap="round" fill="none"/></mask></defs><path fill="currentColor" mask="url(#mfFlapHud)" d="M4 38C4 20 20 6 44 6C42 10 40 12 36.5 14.5C40.5 13.5 44 14.5 46.5 16C44.5 20 41 22 37 23.5C40.5 23.5 43.5 25.5 45 28C42.5 31.5 38.5 33 33.5 33.5C36.5 34.5 38.5 36.5 38.5 39C30 43 14 45 4 38Z"/></svg>',
   check: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path d="M10 25L20 35L38 13" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   refresh: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path d="M38 24A14 14 0 1 1 30 11.5" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path fill="currentColor" d="M26 4L40 8L32 20Z"/></svg>',
   external: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path d="M20 10H10a3 3 0 0 0-3 3v25a3 3 0 0 0 3 3h25a3 3 0 0 0 3-3V28M28 7h13v13M41 7L22 26" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -31,6 +34,7 @@ export function createUI(root, data = {}) {
   const sCopy = copy.sourcesScreen || {};
   const fCopy = copy.final || {};
   const howCopy = copy.howto || {};
+  const atlas = loadAtlas(data.sprites || data);
 
   const ui = document.createElement('div');
   ui.className = 'ui-root';
@@ -83,6 +87,7 @@ export function createUI(root, data = {}) {
       <button class="rbtn rbtn--jump" type="button" data-act="jump" aria-label="${esc(hCopy.jump || 'Saltar')}">${I.jump}</button>
     </div>
     <div class="threat is-hidden" data-hud="threat">
+      <div class="threat__artwrap"><img data-hud="threat-sprite" alt="" hidden></div>
       <div class="threat__edge"><img src="ui/hud/threat-edge-arrow.svg" alt=""></div>
       <div class="threat__label ring">
         <span class="threat__hdr">${esc(hCopy.threatHeader || 'Amenaza')}</span>
@@ -201,6 +206,14 @@ export function createUI(root, data = {}) {
       const p = $(hud, '[data-hud="portrait"]');
       if (p) p.style.backgroundImage = `url(${port})`;
       prefetchBg(stage.ui?.bg);
+      const useFlap = i === 2;
+      const btn = $(hud, '.rbtn--jump');
+      if (btn) {
+        btn.dataset.act = useFlap ? 'flap' : 'jump';
+        btn.classList.toggle('is-flap', useFlap);
+        btn.setAttribute('aria-label', useFlap ? (hCopy.flap || 'Aletear') : (hCopy.jump || 'Saltar'));
+        btn.innerHTML = useFlap ? I.flap : I.jump;
+      }
     },
     update({ label, progress, lives, maxLives, score, time, energy, timer } = {}) {
       const pts = $(hud, '[data-hud="points"]');
@@ -227,13 +240,17 @@ export function createUI(root, data = {}) {
         }
       }
     },
-    setThreat({ name, suffix = '', visible = false, rot = 0 } = {}) {
+    setThreat({ name, suffix = '', visible = false, rot = 0, mirror = false, stage } = {}) {
       const el = $(hud, '[data-hud="threat"]');
       if (!el) return;
       el.classList.toggle('is-hidden', !visible);
       if (visible) {
         el.style.setProperty('--rot', `${rot}deg`);
         $(hud, '[data-hud="threat-name"]').innerHTML = `<i>${esc(name)}</i>${suffix ? `<span>${esc(suffix)}</span>` : ''}`;
+        const img = $(hud, '[data-hud="threat-sprite"]');
+        const def = findSprite(atlas, { species: name, stage, role: 'threat' });
+        if (img && def) { applySprite(img, def, { mirror, height: 56 }); img.hidden = false; }
+        else if (img) img.hidden = true;
       }
     },
     banner(text, ms = 1500) {
@@ -304,7 +321,7 @@ export function createUI(root, data = {}) {
         <h2 class="card__species">${esc(howCopy.title || 'Cómo jugar')}</h2>
         <p class="card__body">${esc(howCopy.text || '')}</p>
         <div class="howto-row"><img src="ui/hud/dpad-base.svg" alt="" width="64" height="64"><span>${esc(howCopy.move || 'Mueve')}</span></div>
-        <div class="howto-row"><button class="rbtn rbtn--pause" type="button" tabindex="-1" style="background:var(--orange);--pause:56px" aria-hidden="true">${I.jump}</button><span>${esc(howCopy.jump || 'Salta o aletea')}</span></div>
+        <div class="howto-row"><span class="howto-acts"><button class="rbtn rbtn--pause" type="button" tabindex="-1" style="background:var(--orange);--pause:56px" aria-hidden="true">${I.jump}</button><button class="rbtn rbtn--pause" type="button" tabindex="-1" style="background:var(--orange);--pause:56px" aria-hidden="true">${I.flap}</button></span><span>${esc(howCopy.jump || 'Salta o aletea')}</span></div>
         <div class="howto-row kbd-row"><span><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> ${esc(howCopy.keys || 'Flechas o WASD')}</span><span><kbd>${esc(howCopy.space || 'Espacio')}</kbd></span></div>
         <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(howCopy.go || '¡Vamos!')}</button>
       `, { lock: 800, bg: 'bg-s1' });
@@ -319,6 +336,13 @@ export function createUI(root, data = {}) {
       const illu = opts.illustration;
       const note = clean(opts.note || '');
       const bg = opts.bg || 'bg-s1';
+      const stageN = opts.stageN || 0;
+      const pack = (opts.sprites || (stageN ? spritesForStage(atlas, stageN) : [])).filter((sp) =>
+        (sp.role === 'player' || sp.role === 'threat') && !String(sp.id || '').includes('-flap')
+      );
+      const castHtml = pack.length
+        ? `<div class="card__cast">${pack.map((sp) => figureHtml(sp, { height: 54, caption: esc(clean(sp.species || '')), italic: sp.role === 'player' })).join('')}</div>`
+        : '';
       showOverlayCard('stagecard', `
         <div class="card__chips">
           ${opts.period ? `<span class="chip chip--paper ring-s">${esc(clean(opts.period))}</span>` : ''}
@@ -332,6 +356,7 @@ export function createUI(root, data = {}) {
           <div class="card__foot">${src ? `<span class="chip-source">${I.check}${esc(src)}</span>` : ''}</div>
           <button class="btn btn--primary btn--block cont" type="button" data-act="continue">${esc(opts.button || copy.continue || 'Continuar')}</button>
         </div>
+        ${castHtml}
       `, { lock: opts.lock ?? 3000, bg });
     },
 
