@@ -6,10 +6,13 @@
  *   node optimize-models.mjs [--src ../models-src] [--only id,id] [--no-meshopt] [--dry]
  *
  * Por cada <id>.glb que exista en --src (default ../models-src o $MODELS_SRC):
- *   1. weld + simplify (meshopt) hasta el presupuesto de triángulos del id,
- *   2. texturas a ≤ 1024 px (jpeg si no hay alfa, png si la hay; nada de webp/ktx2 por iOS),
+ *   1. weld + simplify (meshopt) hasta el presupuesto de triángulos del id
+ *      (criaturas: objetivo ~6k, tope 8k, no bajar de 3k; presas: 1–2,5k),
+ *   2. texturas a ≤ 1024 px (512 en presas/pequeños; jpeg si no hay alfa, png si la hay;
+ *      nada de webp/ktx2 por iOS),
  *   3. prune + (opcional) compresión meshopt (el juego trae el decodificador en vendor/),
  *   4. escribe ../models/<id>.glb y pone "glb": "models/<id>.glb" en cada modelo con ese id en stages.json.
+ * Al terminar imprime una tabla por modelo (tris, textura, KB).
  * Sin claves ni red: solo archivos locales.
  */
 import fs from 'node:fs';
@@ -17,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
-import { weld, simplify, prune, dedup, textureCompress, meshopt, getSceneVertexCount } from '@gltf-transform/functions';
+import { weld, simplify, prune, dedup, textureCompress, meshopt } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -29,17 +32,41 @@ const SRC = opt('src', process.env.MODELS_SRC || '../models-src');
 const ONLY = opt('only', '') ? String(opt('only')).split(',') : null;
 const DRY = !!opt('dry', false);
 const USE_MESHOPT = !args.includes('--no-meshopt');
-const TEX = 1024;
 const TOTAL_BUDGET_MB = 60;
 
-/** Presupuesto de triángulos por modelo (ver tripo-models.md). Id desconocido → 8000. */
+/** Objetivo por defecto, tope duro y mínimo sensible para criaturas (no presas). */
+export const TRI_TARGET = 6000;
+export const TRI_CAP = 8000;
+export const TRI_MIN_CREATURE = 3000;
+
+const PREY_IDS = new Set(['lizard_prey', 'insect_prey', 'shore_crab_prey', 'seed_prey']);
+const isPrey = (id) => PREY_IDS.has(id) || String(id).endsWith('_prey');
+
+/**
+ * Presupuesto de triángulos por id.
+ * Criaturas: 6k por defecto, 8k solo en amenazas grandes, nunca bajo 3k ni sobre 8k.
+ * Presas: más bajas (el mínimo de 3k no aplica).
+ */
 export const TRI_BUDGET = {
-  eodromaeus: 9000, herrerasaurus: 10000, saurosuchus: 10000,
-  archaeopteryx: 9000, juravenator: 8000, compsognathus: 6000,
-  lizard_prey: 2500, insect_prey: 1500, shore_crab_prey: 2500,
-  asteriornis: 8000, mosasaurus: 12000,
-  red_junglefowl: 9000, serpent_eagle: 9000, white_hen: 8000
+  eodromaeus: 6000, herrerasaurus: 8000, saurosuchus: 8000,
+  archaeopteryx: 6000, juravenator: 6000, compsognathus: 6000,
+  lizard_prey: 2500, insect_prey: 1500, shore_crab_prey: 2500, seed_prey: 1000,
+  asteriornis: 6000, mosasaurus: 8000,
+  red_junglefowl: 6000, serpent_eagle: 6000, white_hen: 6000
 };
+
+/** Lado máximo de textura: 1024 en criaturas, 512 en presas/pequeños. */
+export const TEX_BUDGET = {
+  lizard_prey: 512, insect_prey: 512, shore_crab_prey: 512, seed_prey: 512
+};
+
+export const budgetFor = (id) => {
+  if (TRI_BUDGET[id] != null) return TRI_BUDGET[id];
+  if (isPrey(id)) return 2500;
+  return TRI_TARGET;
+};
+
+export const texFor = (id) => (TEX_BUDGET[id] ?? (isPrey(id) ? 512 : 1024));
 
 const triCount = (doc) => {
   let t = 0;
@@ -48,6 +75,47 @@ const triCount = (doc) => {
     t += idx ? idx.getCount() / 3 : (p.getAttribute('POSITION')?.getCount() || 0) / 3;
   }
   return Math.round(t);
+};
+
+const texInfo = (doc) => {
+  const textures = doc.getRoot().listTextures();
+  if (!textures.length) return { label: '—', max: 0, count: 0 };
+  let maxW = 0, maxH = 0;
+  for (const t of textures) {
+    const sz = t.getSize();
+    if (sz) { maxW = Math.max(maxW, sz[0]); maxH = Math.max(maxH, sz[1]); }
+  }
+  const label = textures.length === 1
+    ? `${maxW}×${maxH}`
+    : `${textures.length}× max ${maxW}×${maxH}`;
+  return { label, max: Math.max(maxW, maxH), count: textures.length };
+};
+
+const pad = (s, n, right = false) => {
+  s = String(s);
+  return s.length >= n ? s : (right ? s + ' '.repeat(n - s.length) : ' '.repeat(n - s.length) + s);
+};
+
+const printTable = (rows, totalBytes) => {
+  const cols = [
+    { k: 'id', h: 'id', r: true },
+    { k: 'tris', h: 'tris (src → out)', r: true },
+    { k: 'tex', h: 'textura', r: true },
+    { k: 'kb', h: 'KB', r: false }
+  ];
+  const widths = cols.map((c) => Math.max(c.h.length, ...rows.map((r) => String(r[c.k]).length)));
+  const line = (cells, fill = ' ') => '│ ' + cells.map((v, i) => {
+    const s = fill === ' ' ? pad(v, widths[i], cols[i].r) : fill.repeat(widths[i]);
+    return s;
+  }).join(' │ ') + ' │';
+  const rule = (l, m, r) => l + widths.map((w) => '─'.repeat(w + 2)).join(m) + r;
+  console.log('');
+  console.log(rule('┌', '┬', '┐'));
+  console.log(line(cols.map((c) => c.h)));
+  console.log(rule('├', '┼', '┤'));
+  for (const row of rows) console.log(line(cols.map((c) => row[c.k])));
+  console.log(rule('└', '┴', '┘'));
+  if (totalBytes != null) console.log(`Total models/: ${(totalBytes / 1048576).toFixed(2)} MB (techo ${TOTAL_BUDGET_MB} MB)`);
 };
 
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready; await MeshoptDecoder.ready;
@@ -72,28 +140,47 @@ for (const id of files) {
   try {
     const doc = await io.read(input);
     const before = triCount(doc);
-    const budget = TRI_BUDGET[id] || 8000;
-    const ratio = Math.min(1, budget / Math.max(1, before));
+    const budget = Math.min(TRI_CAP, budgetFor(id));
+    const floor = isPrey(id) ? 0 : TRI_MIN_CREATURE;
+    const target = Math.max(floor, Math.min(budget, before));
+    const ratio = Math.min(1, target / Math.max(1, before));
+    const texPx = texFor(id);
     const steps = [dedup(), weld()];
     if (ratio < 0.98) steps.push(simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02, lockBorder: false }));
-    steps.push(textureCompress({ encoder: sharp, resize: [TEX, TEX], targetFormat: undefined }), prune());
+    steps.push(textureCompress({ encoder: sharp, resize: [texPx, texPx], targetFormat: undefined }), prune());
     if (USE_MESHOPT) steps.push(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
     await doc.transform(...steps);
-    // los materiales de Tripo traen PBR: sin brillo metálico exagerado en el juego
+    let after = triCount(doc);
+    // Si el simplify se quedó sobre el tope, un segundo paso más agresivo.
+    if (after > TRI_CAP) {
+      const r2 = TRI_CAP / after;
+      await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: r2, error: 0.04, lockBorder: false }));
+      after = triCount(doc);
+    }
+    // Los materiales de Tripo traen PBR: sin brillo metálico exagerado en el juego.
     for (const m of doc.getRoot().listMaterials()) { m.setMetallicFactor(0); m.setRoughnessFactor(Math.max(0.7, m.getRoughnessFactor())); }
-    const after = triCount(doc);
+    after = triCount(doc);
+    const tex = texInfo(doc);
     if (!DRY) await io.write(out, doc);
     const kb = DRY ? 0 : Math.round(fs.statSync(out).size / 1024);
-    report.push({ id, before, after, budget, kb });
+    const row = { id, before, after, budget, tex: tex.label, kb };
+    report.push(row);
     for (const m of models) if (m?.id === id && !DRY) m.glb = `models/${id}.glb`;
-    console.log(`${id}: ${before} → ${after} tris (presupuesto ${budget}), ${kb} KB`);
+    console.log(`${id}: ${before} → ${after} tris (presupuesto ${budget}), textura ${tex.label}, ${kb} KB`);
   } catch (err) {
     console.error(`${id}: ERROR ${err.message}`);
   }
 }
+
+let total = null;
 if (!DRY) {
   fs.writeFileSync(stagesPath, JSON.stringify(data, null, 2) + '\n');
-  const total = fs.readdirSync(path.join(root, 'models')).filter((f) => f.endsWith('.glb')).reduce((a, f) => a + fs.statSync(path.join(root, 'models', f)).size, 0);
-  console.log(`Total models/: ${(total / 1048576).toFixed(2)} MB (techo ${TOTAL_BUDGET_MB} MB)`);
+  total = fs.readdirSync(path.join(root, 'models')).filter((f) => f.endsWith('.glb')).reduce((a, f) => a + fs.statSync(path.join(root, 'models', f)).size, 0);
   if (total / 1048576 > TOTAL_BUDGET_MB) console.warn('¡Sobre el techo de memoria!');
 }
+printTable(report.map((r) => ({
+  id: r.id,
+  tris: `${r.before} → ${r.after}`,
+  tex: r.tex,
+  kb: r.kb
+})), total);

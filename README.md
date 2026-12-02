@@ -77,7 +77,7 @@ Pon los GLB descargados en una carpeta (`models-src/<id>.glb`) y:
 
 ```bash
 cd tools && npm install
-node optimize-models.mjs --src ../ruta/de/glb      # reduce triángulos y texturas, comprime y cablea stages.json
+node optimize-models.mjs --src ../ruta/de/glb      # ~6k tris (tope 8k, mín. 3k; presas menos), texturas ≤1024 (512 presas), meshopt
 ```
 
 Los GLB juntos deben pesar menos de ~60 MB; el script lo informa.
