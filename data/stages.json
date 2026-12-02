@@ -155,7 +155,8 @@
           "damage": 1,
           "behavior": "chase",
           "roar": "roar_small",
-          "fit": 2.4
+          "fit": 2.4,
+          "glb": "models/herrerasaurus.glb"
         },
         {
           "id": "saurosuchus",
@@ -196,9 +197,11 @@
         "shape": "bird",
         "color": "#34343c",
         "wings": true,
-        "fit": 1.4
+        "fit": 1.4,
+        "glb": "models/archaeopteryx.glb",
+        "yaw": 270
       },
-      "scale": 0.6,
+      "scale": 0.8,
       "speed": 3.8,
       "runSpeed": 6.6,
       "lives": 3,
@@ -296,7 +299,9 @@
         "id": "asteriornis",
         "shape": "bird",
         "color": "#c9b99a",
-        "fit": 1.4
+        "fit": 1.4,
+        "glb": "models/asteriornis.glb",
+        "yaw": 270
       },
       "scale": 0.6,
       "speed": 4,
@@ -386,7 +391,9 @@
         "shape": "chicken",
         "color": "#b5532c",
         "junglefowl": true,
-        "fit": 1.5
+        "fit": 1.5,
+        "glb": "models/red_junglefowl.glb",
+        "yaw": 90
       },
       "scale": 0.65,
       "speed": 4.2,
