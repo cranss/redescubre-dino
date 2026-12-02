@@ -29,43 +29,15 @@ import { GeoBuilder, col, M, S1, Q, V, E, mat, blade } from '../scenery/geo.js?v
 import { createScatter, smooth } from '../scenery/scatter.js?v=315faec-music';
 import { foliageMaterial, rockMaterial } from '../scenery/materials.js?v=315faec-music';
 import { smoothRockGeo } from '../scenery/rocks.js?v=315faec-music';
+import { sprayTree, frondCrown, plantCards } from '../scenery/cards.js?v=315faec-music';
 
 // ---------- modelos ----------
-function coniferGeos() {
-  const b = new GeoBuilder(); const trunk = col('#5c4630');
-  b.prim(new THREE.CylinderGeometry(0.12, 0.26, 5.6, 5, 1, true).translate(0, 2.8, 0), M.identity(), trunk);
-  const tiers = ['#4a7c4f', '#4f8453', '#568c58', '#5f9660'];
-  tiers.forEach((h, i) => b.prim(new THREE.ConeGeometry(2.15 - i * 0.42, 1.5, 8, 1, true).translate(0, 2.35 + i * 1.05, 0), M.identity(), col(h)));
-  b.prim(new THREE.ConeGeometry(0.34, 1.1, 5, 1, true).translate(0, 6.0, 0), M.identity(), col('#5a8a5a'));
-  const far = new GeoBuilder();
-  far.prim(new THREE.ConeGeometry(1.7, 6.4, 5, 1, true).translate(0, 3.5, 0), M.identity(), col('#41704a'));
-  return { near: b.build(), far: far.build(), height: 6.6, radius: 2.3 };
+function coniferGeos(rand) { // podocarpácea/araucariácea: ramas en pisos (fotos) sobre tronco poligonal
+  return sprayTree(rand, { h: 5.8, r0: 0.25, r1: 0.1, bark: '#6a5238', baseY: 2.2, rBase: 2.2, rTop: 0.6, tiers: 6, perTier: 6, target: '#4a7442', droop: 0.38 });
 }
 
-function dicroidiumGeos(rand) {
-  const b = new GeoBuilder();
-  const th = 1.9;
-  b.prim(new THREE.CylinderGeometry(0.1, 0.19, th, 5, 1, true).translate(0, th / 2, 0), M.identity(), col('#6b5236'));
-  const green0 = col('#4f7f33'); const green1 = col('#9bb44a');
-  const nF = 7;
-  for (let i = 0; i < nF; i++) {
-    const az = (i / nF) * Math.PI * 2 + rand() * 0.3;
-    const pitch = 0.55 + rand() * 0.25; // sube y luego cae
-    const base = mat(0, th, 0, 0, az, pitch);
-    const len1 = 0.8; const bend1 = -0.55;
-    blade(b, base, len1, 0.16, 3, bend1, green0, green0.clone().lerp(green1, 0.4));
-    // la fronda se BIFURCA (rasgo de Dicroidium): dos ramas a cada lado
-    const end = new THREE.Vector3(len1, bend1 * len1, 0);
-    const slope = Math.atan(2 * bend1);
-    for (const side of [-1, 1]) {
-      const m = base.clone().multiply(new THREE.Matrix4().compose(end, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, side * 0.5, slope, 'YXZ')), S1));
-      blade(b, m, 1.15, 0.2, 5, -0.5, green0.clone().lerp(green1, 0.3), green1);
-    }
-  }
-  const far = new GeoBuilder();
-  far.prim(new THREE.CylinderGeometry(0.1, 0.18, th, 4, 1, true).translate(0, th / 2, 0), M.identity(), col('#6b5236'));
-  far.prim(new THREE.ConeGeometry(2.1, 1.0, 6, 1, true).translate(0, th + 0.3, 0), M.identity(), col('#6f9540'));
-  return { near: b.build(), far: far.build(), height: 3.0, radius: 2.3 };
+function dicroidiumGeos(rand) { // Dicroidium (semilla-helecho): tronco corto y corona de frondas
+  return frondCrown(rand, { trunkH: 1.9, r0: 0.19, r1: 0.1, bark: '#6b5236', n: 9, farN: 5, len: 1.55, wid: 0.46, up: [0.5, 1.15], bend: 0.7, target: '#628a38' });
 }
 
 export function horsetailGeo(rand) {
@@ -86,37 +58,17 @@ export function horsetailGeo(rand) {
 }
 
 export function fernGeo(rand, { fronds = 8, len = 1.05, tight = 0.0 } = {}) {
-  const b = new GeoBuilder();
-  const c0 = col('#3e7a37'); const c1 = col('#86b552');
-  for (let i = 0; i < fronds; i++) {
-    const az = (i / fronds) * Math.PI * 2 + rand() * 0.4;
-    const m = mat(0, 0.03, 0, 0, az, 0.7 - tight + rand() * 0.35);
-    blade(b, m, len * (0.8 + rand() * 0.4), 0.2, 5, -0.62, c0, c1);
-  }
-  return { geo: b.build(), radius: 1.2, height: 0.9 };
+  // helecho de fotos: planos cruzados con el recorte de helecho (el nombre se conserva por compatibilidad)
+  return plantCards(rand, { names: tight > 0.1 ? ['fernD', 'fernB'] : ['fernB', 'fernD'], w: len * 2.0, n: 2, target: '#4f8a3a', k: 0.7, gain: 1.2, sideNrm: 0.45 });
 }
 
 export function cycadGeo(rand) {
-  const b = new GeoBuilder();
-  b.prim(new THREE.CylinderGeometry(0.17, 0.24, 0.45, 6, 1, false).translate(0, 0.22, 0), M.identity(), col('#7a6644'));
-  const c0 = col('#44703a'); const c1 = col('#86ae52');
-  for (let i = 0; i < 11; i++) {
-    const az = (i / 11) * Math.PI * 2 + rand() * 0.3;
-    blade(b, mat(0, 0.42, 0, 0, az, 0.8 + rand() * 0.5), 1.35, 0.2, 6, -0.7, c0, c1);
-  }
-  return { geo: b.build(), radius: 1.5, height: 1.2 };
+  return frondCrown(rand, { trunkH: 0.45, r0: 0.24, r1: 0.17, bark: '#7a6644', n: 11, len: 1.35, wid: 0.38, up: [0.7, 1.3], bend: 0.6, target: '#53803a' });
 }
 
 /** Conífera esbelta (podocarpácea): copa angosta en 5 pisos, otro verde, otra silueta que la primera. */
-function slimConiferGeos() {
-  const b = new GeoBuilder(); const trunk = col('#5a4531');
-  b.prim(new THREE.CylinderGeometry(0.1, 0.22, 6.4, 5, 1, true).translate(0, 3.2, 0), M.identity(), trunk);
-  const tiers = ['#3f6f48', '#46784c', '#4d8150', '#558a55', '#5f935c'];
-  tiers.forEach((h, i) => b.prim(new THREE.ConeGeometry(1.45 - i * 0.26, 1.7, 7, 1, true).translate(0, 2.6 + i * 0.95, 0), M.identity(), col(h)));
-  b.prim(new THREE.ConeGeometry(0.22, 1.0, 5, 1, true).translate(0, 7.1, 0), M.identity(), col('#6a9a62'));
-  const far = new GeoBuilder();
-  far.prim(new THREE.ConeGeometry(1.25, 7.2, 5, 1, true).translate(0, 3.9, 0), M.identity(), col('#3f6c48'));
-  return { near: b.build(), far: far.build(), height: 7.5, radius: 1.6 };
+function slimConiferGeos(rand) { // conífera esbelta (podocarpácea): copa angosta, otro verde que la primera
+  return sprayTree(rand, { h: 6.6, r0: 0.22, r1: 0.09, bark: '#5a4531', baseY: 2.4, rBase: 1.55, rTop: 0.45, tiers: 7, perTier: 5, sprites: ['sprayC', 'sprayD', 'sprayA', 'sprayB'], target: '#3e6c46', droop: 0.3 });
 }
 
 // ---------- sistema ----------
@@ -124,17 +76,18 @@ export function createVegetation({ field, seed = 20261205, preset, colliders = n
   const rand = mulberry32(seed ^ 0xbeef);
   const nPatch = createNoise2D(seed ^ 0x9a1);
   const nPatch2 = createNoise2D(seed ^ 0x9a2);
-  const foliageMat = foliageMaterial(fx);
+  const foliageMat = foliageMaterial(fx, { tint: 0xfff3dc, low: preset.name === 'low' });
   const rockMat = rockMaterial(fx, { tint: 0xe6b894, scale: 0.5 });
   const disposables = [foliageMat, rockMat];
 
-  const conifer = coniferGeos();
-  const conifer2 = slimConiferGeos();
+  const conifer = coniferGeos(rand);
+  const conifer2 = slimConiferGeos(rand);
   const dicro = dicroidiumGeos(rand);
   const horse = horsetailGeo(rand);
   const fernA = fernGeo(rand);
   const fernB = fernGeo(rand, { fronds: 6, len: 0.75, tight: 0.15 });
   const cycad = cycadGeo(rand);
+  const lowShrub = plantCards(rand, { names: ['shrubA', 'shrubC'], w: 1.1, n: 3, target: '#7a7a3e', k: 0.6, gain: 1.1 });
   // rocas suaves (ruido + normales suaves); cada forma es un InstancedMesh
   const rockA = smoothRockGeo(1, 'boulder', 3); const rockB = smoothRockGeo(2, 'boulder', 3);
   const slab = smoothRockGeo(3, 'slab', 3); const tall = smoothRockGeo(4, 'tall', 3);
@@ -147,7 +100,8 @@ export function createVegetation({ field, seed = 20261205, preset, colliders = n
     const n = field.normalAt(x, z, new THREE.Vector3());
     return { h, slope: 1 - n.y, rd: field.riverDist(x, z), r: Math.hypot(x, z), patch: fbm2(nPatch, x * 0.075, z * 0.075, 3), patch2: fbm2(nPatch2, x * 0.11 + 5, z * 0.11, 3), bed: field.parts(x, z).bedW };
   };
-  const farFromSpawn = (x, z, d) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > d;
+  // despejado también donde parte la cámara (detrás del jugador): nada tapa la vista inicial
+  const farFromSpawn = (x, z, d) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > d && Math.hypot(x - SPAWN.x, z - SPAWN.z - 7.4) > 3.2;
   const rockOk = (i, x, z) => (i.slope < 0.7 && farFromSpawn(x, z, 5) ? 0.5 + 0.5 * smooth(2, 8, i.h) : 0);
   const treeTint = (rand2, c) => { const b = 0.8 + rand2() * 0.4; c.setRGB(b * (0.9 + rand2() * 0.18), b * (0.95 + rand2() * 0.1), b * (0.86 + rand2() * 0.16)); };
   const rockTint = (rand2, c) => { const b = 0.72 + rand2() * 0.5; c.setRGB(b * (0.95 + rand2() * 0.1), b * (0.92 + rand2() * 0.08), b * (0.86 + rand2() * 0.1)); };
@@ -167,6 +121,8 @@ export function createVegetation({ field, seed = 20261205, preset, colliders = n
       near: 0.7, accept: (i, x, z) => i.slope < 0.45 && i.rd > i.bed + 1 && i.h < 3.6 && farFromSpawn(x, z, 2) ? 0.05 + 0.95 * smooth(0.52, 0.66, i.patch2) : 0 },
     { id: 'fern2', lods: [{ geo: fernB.geo, upTo: [1e9, 1e9] }], count: 240, scale: [0.28, 0.55], radius: fernB.radius, height: fernB.height, maxDist: [38, 26], thin: 0.75, cast: false, mat: foliageMat,
       near: 0.7, accept: (i, x, z) => i.slope < 0.5 && i.h < 4 && farFromSpawn(x, z, 1.8) ? 0.04 + 0.96 * smooth(0.54, 0.68, i.patch) * (i.rd > i.bed ? 1 : 0.2) : 0 },
+    { id: 'lowshrub', lods: [{ geo: lowShrub.geo, upTo: [1e9, 1e9] }], count: 110, scale: [0.55, 1.1], radius: lowShrub.radius, height: lowShrub.height, maxDist: [46, 32], thin: 0.7, cast: false, mat: foliageMat, tint: treeTint, collide: (s) => s * 0.18,
+      near: 0.7, accept: (i, x, z) => i.slope < 0.45 && i.h < 5 && i.rd > i.bed + 1.2 && farFromSpawn(x, z, 3) ? 0.05 + 0.95 * smooth(0.5, 0.66, i.patch) : 0 },
     { id: 'cycad', lods: [{ geo: cycad.geo, upTo: [1e9, 1e9] }], count: 90, scale: [0.5, 0.95], radius: cycad.radius, height: cycad.height, maxDist: [58, 40], thin: 0.6, cast: false, mat: foliageMat, tint: treeTint, collide: (s) => s * 0.28,
       near: 0.5, accept: (i, x, z) => i.slope < 0.35 && i.h < 5 && i.rd > i.bed + 3 && farFromSpawn(x, z, 4) ? 0.35 : 0 },
     { ...rk, id: 'boulder', lods: [{ geo: rockA, upTo: [1e9, 1e9] }], count: 45, scale: [0.5, 2.2], radius: 1.2, height: 1, maxDist: [95, 64], collide: (s) => s * 0.8, accept: rockOk },
@@ -178,6 +134,7 @@ export function createVegetation({ field, seed = 20261205, preset, colliders = n
   ];
 
   const sc = createScatter({ field, info, defs, seed, preset, colliders, name: 'vegetation-triassic' });
+  const sqLow = sc.setQuality; sc.setQuality = (p) => { foliageMat.userData.setLow(p.name === 'low'); sqLow(p); };
   const dispose = sc.dispose;
   sc.dispose = () => { dispose(); disposables.forEach((d) => d.dispose?.()); };
   return sc;

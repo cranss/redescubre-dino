@@ -58,34 +58,74 @@ export function createFX() {
   };
 }
 
-const RIM_FRAG = /* glsl */ `
+const rimFrag = (k) => /* glsl */ `
   {
     vec3 vd = normalize(vViewPosition);
     float rim = pow(1.0 - saturate(dot(normal, vd)), 2.6);
     float back = saturate(dot(uSunV, -vd) * 0.5 + 0.5);
-    outgoingLight += uRimCol * rim * (0.25 + 0.75 * back) * 0.9;
+    outgoingLight += uRimCol * rim * (0.25 + 0.75 * back) * ${k};
   }
   #include <opaque_fragment>`;
+const RIM_FRAG = rimFrag('0.9');
+const RIM_FOLIAGE = rimFrag('0.18');
 
-/** Follaje instanciado: color por vértice, doble cara, viento y rim. */
-export function foliageMaterial(fx, { wind = 1 } = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  m.customProgramCacheKey = () => `fol${wind}`;
+// ---------- atlas de follaje (fotos recortadas, CC0) ----------
+// Se carga SIN premultiplicar el alfa (ImageBitmap): el color «escondido» bajo el alfa 0 se conserva
+// y los mipmaps no mezclan negro en los bordes de las hojas (sin halos oscuros).
+const atlasCache = {};
+function atlasTexture(kind) {
+  if (atlasCache[kind]) return atlasCache[kind];
+  const url = `textures/foliage/atlas-${kind === 'lo' ? 1024 : 2048}.webp`;
+  const t = new THREE.Texture();
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.anisotropy = kind === 'lo' ? 1 : 4; t.generateMipmaps = true;
+  t.userData.loaded = false; t.userData.cbs = [];
+  const done = (img, flip) => { t.image = img; t.flipY = flip; t.needsUpdate = true; t.userData.loaded = true; t.userData.cbs.splice(0).forEach((f) => f()); };
+  const fallback = () => new THREE.TextureLoader().load(url, (tx) => done(tx.image, true), undefined, () => {});
+  if (typeof createImageBitmap === 'function') {
+    fetch(url).then((r) => r.blob()).then((bl) => createImageBitmap(bl, { premultiplyAlpha: 'none', imageOrientation: 'flipY', colorSpaceConversion: 'none' }))
+      .then((bm) => done(bm, false)).catch(fallback);
+  } else fallback();
+  atlasCache[kind] = t;
+  return t;
+}
+
+/**
+ * Follaje instanciado: partes poligonales (color por vértice + bloque blanco del atlas) y CARTAS de foto
+ * (atlas, alfa-test sin blending), doble cara con normales infladas, viento y rim.
+ * `tint` = tinte por etapa (se multiplica sobre todo); `low` = atlas de 1024.
+ */
+export function foliageMaterial(fx, { wind = 1, tint = 0xffffff, low = false } = {}) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: tint, alphaTest: 0.42 });
+  m.customProgramCacheKey = () => `fol2${wind}`;
+  const setLow = (lo) => {
+    const t = atlasTexture(lo ? 'lo' : 'hi');
+    const apply = () => { if (m.userData.want === t) { m.map = t; m.visible = true; } };
+    m.userData.want = t;
+    if (t.userData.loaded) apply(); else { t.userData.cbs.push(apply); if (!m.map) m.visible = false; }
+  };
+  m.userData.setLow = setLow;
+  setLow(low);
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uTime: fx.U.uTime, uRimCol: fx.U.uRimCol, uSunV: fx.U.uSunV });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
-          float hg = clamp(transformed.y, 0.0, 6.0);
-          float amp = (0.05 + 0.03 * hg) * smoothstep(0.05, 0.9, hg) * ${wind.toFixed(2)};
+          float hg = clamp(transformed.y, 0.0, 7.0);
+          float amp = (0.035 + 0.03 * hg) * smoothstep(0.02, 0.7, hg) * ${wind.toFixed(2)};
           float ph = uTime * 1.5 + instanceMatrix[3].x * 0.6 + instanceMatrix[3].z * 0.5;
           transformed.x += sin(ph + transformed.y * 0.7) * amp;
           transformed.z += cos(ph * 0.9 + transformed.y * 0.5) * amp * 0.7;
+          // aleteo fino de las hojas (cada carta se mueve un poco distinto)
+          transformed.y += sin(uTime * 3.1 + position.x * 5.0 + position.z * 4.0) * 0.012 * smoothstep(0.3, 1.5, hg);
         #endif`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uRimCol; uniform vec3 uSunV;')
-      .replace('#include <opaque_fragment>', RIM_FRAG);
+      // las cartas no oscurecen su reverso: la normal ya está «inflada» hacia afuera
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n normal *= faceDirection;\n#endif')
+      .replace('#include <opaque_fragment>', RIM_FOLIAGE);
   };
   return m;
 }

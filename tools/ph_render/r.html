@@ -1,0 +1,59 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
+const loader = new GLTFLoader();
+const cache = {};
+window.load = async (name) => {
+  if (cache[name]) return cache[name];
+  const g = await new Promise((res, rej) => loader.load(`${name}/${name.replace(/_1k$/,'')}_1k.gltf`, res, undefined, rej));
+  cache[name] = g.scene;
+  const info = []; const box = new THREE.Box3().setFromObject(g.scene);
+  g.scene.traverse((o) => { if (o.isMesh) info.push({ n: o.name, mat: o.material.name, tris: (o.geometry.index?.count || o.geometry.attributes.position.count) / 3 }); });
+  return { info, box: [box.min.toArray(), box.max.toArray()] };
+};
+const canvas = document.createElement('canvas'); document.body.appendChild(canvas);
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: false });
+renderer.setClearColor(0x000000, 0);
+window.shot = (name, { mats = null, W = 1024, H = 1024, az = 0, el = 0, rect = null, bright = 1, names = null } = {}) => {
+  const root = cache[name];
+  const sc = new THREE.Scene();
+  const clone = root.clone(true);
+  clone.traverse((o) => {
+    if (!o.isMesh) return;
+    const keep = (!mats || mats.some((m) => o.material.name.includes(m))) && (!names || names.some((m) => o.name.includes(m)));
+    o.visible = keep;
+    if (keep) { const m = o.material; o.material = new THREE.MeshBasicMaterial({ map: m.map, side: THREE.DoubleSide, color: new THREE.Color(bright, bright, bright) }); if (o.material.map) o.material.map.colorSpace = THREE.SRGBColorSpace; }
+  });
+  sc.add(clone);
+  const box = new THREE.Box3(); clone.traverse((o) => { if (o.isMesh && o.visible) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+  const c = box.getCenter(new THREE.Vector3()); const s = box.getSize(new THREE.Vector3());
+  const rad = Math.max(s.x, s.y, s.z);
+  const d = rad * 2;
+  const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+  // rect = [x0,y0,x1,y1] in 0..1 of the fitted square (y up), to crop a region
+  const half = Math.max(Math.hypot(s.x, s.z), s.y) * 0.5 * 1.02;
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, d * 4);
+  cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c);
+  if (rect) { cam.left = -half + rect[0] * 2 * half; cam.right = -half + rect[2] * 2 * half; cam.bottom = -half + rect[1] * 2 * half; cam.top = -half + rect[3] * 2 * half; }
+  cam.updateProjectionMatrix();
+  renderer.setSize(W, H, false); renderer.render(sc, cam);
+  return { url: canvas.toDataURL('image/png'), box: [box.min.toArray(), box.max.toArray()], half };
+};
+window.uvshot = (name, { names = null, W = 2048 } = {}) => {
+  const root = cache[name]; const sc = new THREE.Scene();
+  root.traverse((o) => {
+    if (!o.isMesh || (names && !names.some((m) => o.name.includes(m)))) return;
+    const g = o.geometry.clone(); const uv = g.attributes.uv; const p = new Float32Array(uv.count * 3);
+    for (let i = 0; i < uv.count; i++) { p[i * 3] = uv.getX(i); p[i * 3 + 1] = 1 - uv.getY(i); p[i * 3 + 2] = 0; }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.deleteAttribute('normal');
+    const m = o.material.map; m.colorSpace = THREE.SRGBColorSpace;
+    sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: m, side: THREE.DoubleSide })));
+  });
+  const cam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+  renderer.setSize(W, W, false); renderer.render(sc, cam);
+  return canvas.toDataURL('image/png');
+};
+window.ready = true;
+</script>

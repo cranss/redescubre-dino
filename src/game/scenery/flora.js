@@ -17,102 +17,32 @@ import { createScatter, smooth } from './scatter.js?v=315faec-music';
 import { foliageMaterial, rockMaterial } from './materials.js?v=315faec-music';
 import { smoothRockGeo } from './rocks.js?v=315faec-music';
 import { fernGeo, horsetailGeo } from '../triassic/vegetation.js?v=315faec-music';
+import { sprayTree, crownTree, frondCrown, plantCards } from './cards.js?v=315faec-music';
 
 const rnd = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
-// ---------- geometrías ----------
+// ---------- geometrías (troncos poligonales + fotos, ver cards.js) ----------
 function trunk(b, h, r0, r1, color, seg = 5, lean = 0) {
   b.prim(new THREE.CylinderGeometry(r1, r0, h, seg, 1, true).translate(0, h / 2, 0), lean ? new THREE.Matrix4().makeRotationZ(lean) : M.identity(), col(color));
 }
 
-function bushyConifer(rand) { // Brachyphyllum: copa redondeada y densa, tronco corto
-  const b = new GeoBuilder();
-  trunk(b, 1.5, 0.2, 0.1, '#6a5238');
-  blobGeo(b, { y: 1.9, rx: 1.35, ry: 1.0, rz: 1.35, seed: 1, rough: 0.3, c0: '#4a6a44', c1: '#86a35f', detail: 2 });
-  blobGeo(b, { x: 0.7, y: 1.3, z: 0.3, rx: 0.9, ry: 0.7, rz: 0.9, seed: 2, rough: 0.3, c0: '#4d6e46', c1: '#7f9d5a', detail: 2 });
-  blobGeo(b, { x: -0.6, y: 1.55, z: -0.45, rx: 0.85, ry: 0.75, rz: 0.85, seed: 3, rough: 0.3, c0: '#476742', c1: '#7a9858', detail: 2 });
-  const far = new GeoBuilder();
-  trunk(far, 1.4, 0.18, 0.1, '#6a5238', 4);
-  blobGeo(far, { y: 1.9, rx: 1.4, ry: 1.0, rz: 1.4, seed: 4, rough: 0.25, c0: '#4d6e46', c1: '#7f9d5a', detail: 1 });
-  return { near: b.build(), far: far.build(), height: 3.0, radius: 1.8 };
+// Brachyphyllum: conífera baja y achaparrada
+const bushyConifer = (rand) => sprayTree(rand, { h: 2.6, r0: 0.18, r1: 0.1, baseY: 0.5, rBase: 1.5, rTop: 0.5, tiers: 5, perTier: 5, farTiers: 3, farPer: 4, target: '#587f48', droop: 0.5 });
+// araucariácea: tronco alto y ramas en pisos caídos
+const araucaria = (rand) => sprayTree(rand, { h: 6.4, r0: 0.22, r1: 0.09, baseY: 2.6, rBase: 2.0, rTop: 0.7, tiers: 8, perTier: 7, target: '#3f6e46', droop: 0.42, gain: 1.3 });
+const cycadTall = (rand) => frondCrown(rand, { trunkH: 1.5, r0: 0.22, r1: 0.16, bark: '#6e5a3c', n: 14, len: 1.7, wid: 0.4, up: [0.45, 1.15], bend: 0.75, target: '#4e8a3a' });
+const cycadBarrel = (rand) => frondCrown(rand, { ball: true, r0: 0.3, bark: '#76623f', n: 15, len: 1.25, wid: 0.34, up: [0.55, 1.3], bend: 0.55, target: '#4a8238' });
+const treeFern = (rand) => frondCrown(rand, { trunkH: 1.6, r0: 0.16, r1: 0.1, bark: '#5a4330', n: 11, len: 1.75, wid: 0.42, up: [0.7, 1.4], bend: 0.9, target: '#4c8c3a' });
+const palm = (rand) => {
+  const lean = (rand() - 0.5) * 0.3;
+  return frondCrown(rand, { trunkH: 3.6, r0: 0.17, r1: 0.1, bark: '#8a6e4c', lean, seg: 6, n: 13, farN: 6, len: 2.2, wid: 0.5, up: [0.95, 1.65], bend: 1.0, target: '#4d9040' });
+};
+/** Árbol de hoja ancha: kind = 'mag' (magnolia: hojas grandes), 'lau' (laurel), 'oak', 'acac' (hojas compuestas). */
+const SPR = { mag: ['pachA', 'pachB', 'pachA'], lau: ['acacA', 'broadA', 'acacB'], oak: ['broadA', 'broadB', 'broadA'], acac: ['acacA', 'acacB', 'acacA'], mix: ['broadB', 'acacB', 'pachA'] };
+function broadleaf(rand, { kind = 'oak', h = 3.4, target = '#4f8a3a', spread = 1.0, bark = '#7a6248', clusters = 5 } = {}) {
+  return crownTree(rand, { h, r0: 0.25, r1: 0.1, bark, sprites: SPR[kind], target, crown: 2.1 * spread, size: [2.1 * spread, 2.7 * spread], branches: 5, clusters, farClusters: 4 });
 }
-
-function araucaria(rand) { // araucariácea: tronco alto y copa en pisos caídos
-  const b = new GeoBuilder();
-  trunk(b, 6.4, 0.22, 0.1, '#6a5845', 6);
-  const tiers = [[3.2, 1.9], [3.9, 1.8], [4.6, 1.55], [5.3, 1.25], [5.9, 0.9]];
-  tiers.forEach(([y, r], i) => {
-    const m = new THREE.Matrix4().makeRotationY(i * 0.6);
-    b.prim(new THREE.ConeGeometry(r, 0.8, 9, 1, true).translate(0, y, 0), m, col(['#3f6a45', '#467149', '#4d784c', '#558051', '#5d8956'][i]));
-  });
-  blobGeo(b, { y: 6.5, rx: 0.5, ry: 0.5, rz: 0.5, seed: 5, rough: 0.2, c0: '#4a7a4e', c1: '#6e9a62', detail: 1 });
-  const far = new GeoBuilder();
-  trunk(far, 3.2, 0.2, 0.12, '#6a5845', 4);
-  far.prim(new THREE.ConeGeometry(1.9, 4.2, 6, 1, true).translate(0, 5.0, 0), M.identity(), col('#46704a'));
-  return { near: b.build(), far: far.build(), height: 7, radius: 2.0 };
-}
-
-function cycadTall(rand, { trunkH = 1.5, fronds = 14, len = 1.7, c0 = '#3c6a36', c1 = '#8bb050' } = {}) {
-  const b = new GeoBuilder();
-  trunk(b, trunkH, 0.22, 0.16, '#6e5a3c', 6);
-  for (let i = 0; i < fronds; i++) {
-    const az = (i / fronds) * Math.PI * 2 + rand() * 0.3;
-    const up = i % 2 ? 0.85 : 0.6;
-    blade(b, mat(0, trunkH, 0, 0, az, up + rand() * 0.25), len * (0.8 + rand() * 0.35), 0.26, 8, -0.7, col(c0), col(c1));
-  }
-  return { geo: b.build(), height: trunkH + 1.2, radius: len * 0.95 };
-}
-function cycadBarrel(rand) { // bennettitales (Cycadeoidea): tronco bajo y panzón, hojas rígidas
-  const b = new GeoBuilder();
-  b.prim(new THREE.SphereGeometry(0.34, 7, 5).scale(1, 1.1, 1).translate(0, 0.32, 0), M.identity(), col('#76623f'));
-  for (let i = 0; i < 16; i++) {
-    const az = (i / 16) * Math.PI * 2 + rand() * 0.2;
-    blade(b, mat(0, 0.6, 0, 0, az, 0.95 + rand() * 0.3), 1.25 * (0.85 + rand() * 0.3), 0.18, 7, -0.35, col('#41703a'), col('#93b856'));
-  }
-  return { geo: b.build(), height: 1.1, radius: 1.3 };
-}
-function treeFern(rand) {
-  const b = new GeoBuilder();
-  trunk(b, 1.5, 0.15, 0.1, '#57402c', 6);
-  for (let i = 0; i < 11; i++) {
-    const az = (i / 11) * Math.PI * 2 + rand() * 0.25;
-    blade(b, mat(0, 1.5, 0, 0, az, 0.55 + rand() * 0.35), 1.6 * (0.85 + rand() * 0.3), 0.3, 9, -0.85, col('#3a6c33'), col('#8dbb56'));
-  }
-  return { geo: b.build(), height: 2.4, radius: 1.7 };
-}
-function palm(rand) {
-  const b = new GeoBuilder();
-  const segs = 6; let x = 0; let y = 0; const lean = (rand() - 0.5) * 0.5;
-  for (let i = 0; i < segs; i++) {
-    const h = 0.8; const r0 = 0.17 - i * 0.012; const r1 = 0.17 - (i + 1) * 0.012;
-    b.prim(new THREE.CylinderGeometry(r1, r0, h, 6, 1, true).translate(0, h / 2, 0), new THREE.Matrix4().compose(V.set(x, y, 0), Q.setFromEuler(E.set(0, 0, -lean * (i + 0.5) * 0.35)), S1), col(i % 2 ? '#8a6e4c' : '#7a5f40'));
-    y += h * Math.cos(lean * (i + 0.5) * 0.35); x += h * Math.sin(lean * (i + 0.5) * 0.35);
-  }
-  for (let i = 0; i < 12; i++) {
-    const az = (i / 12) * Math.PI * 2 + rand() * 0.2;
-    blade(b, mat(x, y, 0, 0, az, 0.35 + rand() * 0.35), 2.0 * (0.85 + rand() * 0.3), 0.24, 9, -1.1, col('#3a7a3a'), col('#86b94c'));
-  }
-  const far = new GeoBuilder();
-  trunk(far, y, 0.14, 0.1, '#80644a', 4);
-  far.prim(new THREE.ConeGeometry(1.8, 0.8, 6, 1, true).translate(x, y - 0.1, 0), M.identity(), col('#4a8a3e'));
-  return { near: b.build(), far: far.build(), height: y + 0.8, radius: 2.0 };
-}
-function broadleaf(rand, { flower = null, h = 3.4, crown = ['#2f6a32', '#6aa346'], spread = 1.0, seed = 1 } = {}) {
-  const b = new GeoBuilder();
-  trunk(b, h, 0.24, 0.12, '#6a523a', 6);
-  const bl = [[0, h + 0.9, 0, 1.9, 1.45], [1.2, h + 0.3, 0.5, 1.4, 1.1], [-1.1, h + 0.4, -0.5, 1.5, 1.15], [0.2, h + 1.7, -0.3, 1.2, 1.0], [-0.2, h + 0.5, 1.2, 1.2, 0.95]];
-  bl.forEach(([x, y, z, rx, ry], i) => blobGeo(b, { x: x * spread, y, z: z * spread, rx: rx * spread, ry, rz: rx * spread, seed: seed * 10 + i, rough: 0.3, c0: crown[0], c1: crown[1], fleck: flower, detail: 2 }));
-  const far = new GeoBuilder();
-  trunk(far, h, 0.22, 0.12, '#6a523a', 4);
-  blobGeo(far, { y: h + 1.0, rx: 2.4 * spread, ry: 1.7, rz: 2.2 * spread, seed: seed + 50, rough: 0.28, c0: crown[0], c1: crown[1], fleck: flower, detail: 1 });
-  return { near: b.build(), far: far.build(), height: h + 2.6, radius: 2.6 * spread };
-}
-function shrub(rand, { c0 = '#3f6a3a', c1 = '#7aa851', fleck = null, s = 1 } = {}) {
-  const b = new GeoBuilder();
-  blobGeo(b, { y: 0.45 * s, rx: 0.8 * s, ry: 0.55 * s, rz: 0.8 * s, seed: 7, rough: 0.34, c0, c1, fleck, detail: 2, flat: 0.5 });
-  blobGeo(b, { x: 0.5 * s, y: 0.35 * s, z: 0.25 * s, rx: 0.55 * s, ry: 0.4 * s, rz: 0.55 * s, seed: 8, rough: 0.34, c0, c1, fleck, detail: 1, flat: 0.5 });
-  return { geo: b.build(), height: 1.0 * s, radius: 1.0 * s };
-}
+const shrub = (rand, { target = '#5a8a40', s = 1, names = ['shrubA', 'shrubC'] } = {}) => { const r = plantCards(rand, { names, w: 1.25 * s, n: 3, target, jitter: 0.15 }); return r; };
 function bambooClump(rand) {
   const b = new GeoBuilder();
   const n = 8;
@@ -146,38 +76,12 @@ function banana(rand) {
   }
   return { geo: b.build(), height: 2.0, radius: 1.6 };
 }
-function grassTuft(rand, { n = 9, h0 = 0.45, h1 = 0.8, tip = '#a6cf5a', base = '#47762a', w = 0.05 } = {}) {
-  const b = new GeoBuilder();
-  const cb = col(base); const ct = col(tip);
-  for (let i = 0; i < n; i++) {
-    const a = rand() * 6.283; const r = rand() * 0.16; const h = h0 + rand() * (h1 - h0); const bend = 0.12 + rand() * 0.28;
-    const ca = Math.cos(a); const sa = Math.sin(a);
-    const x0 = Math.cos(a) * r; const z0 = Math.sin(a) * r;
-    const tx = x0 + ca * bend; const tz = z0 + sa * bend;
-    const px = -sa * w; const pz = ca * w;
-    b.tri([x0 - px, 0, z0 - pz], [x0 + px, 0, z0 + pz], [tx, h, tz], cb, cb, ct);
-  }
-  return { geo: b.build(), height: h1, radius: 0.35 };
-}
-function flowerTuft(rand) {
-  const b = new GeoBuilder();
-  const heads = ['#fff4dc', '#ffd23f', '#e5569c', '#8f80e6', '#ff8a5a'];
-  const cb = col('#47762a'); const ct = col('#7fb04a');
-  for (let i = 0; i < 6; i++) {
-    const a = rand() * 6.283; const r = rand() * 0.14; const h = 0.35 + rand() * 0.35;
-    const x = Math.cos(a) * r; const z = Math.sin(a) * r;
-    b.tri([x - 0.015, 0, z], [x + 0.015, 0, z], [x + 0.04, h, z + 0.03], cb, cb, ct);
-    const hc = col(heads[(i + (rand() * 3 | 0)) % heads.length]);
-    b.prim(new THREE.OctahedronGeometry(0.07, 0).translate(x + 0.04, h + 0.03, z + 0.03), M.identity(), hc);
-  }
-  for (let i = 0; i < 4; i++) { // hojas basales
-    const a = i * 1.57 + rand(); const ca = Math.cos(a); const sa = Math.sin(a);
-    b.tri([-sa * 0.04, 0, ca * 0.04], [sa * 0.04, 0, -ca * 0.04], [ca * 0.28, 0.2, sa * 0.28], cb, cb, ct);
-  }
-  return { geo: b.build(), height: 0.8, radius: 0.35 };
-}
+const grassTuft = (rand, { names = ['grassC', 'grassD', 'grassE'], w = 1.1, target = '#6f9a38' } = {}) => plantCards(rand, { names, w, n: 3, target, k: 0.85, gain: 1.25, sideNrm: 0.25 });
+const flowerTuft = (rand) => plantCards(rand, { names: ['flowerA', 'flowerA'], w: 0.7, n: 2, target: '#7a9a4a', k: 0.2, gain: 1.15, sideNrm: 0.2 });
 
 // ---------- utilidades ----------
+/** En Baja: atlas de 1024 px (la mitad de memoria). */
+function hookLow(sc, fol) { const sq = sc.setQuality; sc.setQuality = (p) => { fol.userData.setLow(p.name === 'low'); sq(p); }; }
 function mkInfo(field, seed) {
   const nP = createNoise2D(seed ^ 0x9a1); const nQ = createNoise2D(seed ^ 0x9a2);
   const nrm = new THREE.Vector3();
@@ -200,12 +104,12 @@ const rockSpecies = ({ mat: m, shapes, counts, scale, accept, sinkK = 0.25, maxD
 // ============================================================ Etapa 2
 export function createFloraArchipelago({ field, seed = 2026, preset, colliders, fx, R = 22 }) {
   const rand = rnd(seed ^ 0xa1);
-  const fol = foliageMaterial(fx);
+  const fol = foliageMaterial(fx, { tint: 0xfff6e6, low: preset.name === 'low' });
   const rockM = rockMaterial(fx, { tint: 0xf4ecd8, scale: 0.5 });
   const brachy = bushyConifer(rand); const arau = araucaria(rand);
   const cyT = cycadTall(rand); const cyB = cycadBarrel(rand); const tf = treeFern(rand);
   const fern = fernGeo(rand, { fronds: 9, len: 1.0 }); const fern2 = fernGeo(rand, { fronds: 6, len: 0.7, tight: 0.15 });
-  const bush = shrub(rand, { c0: '#58704a', c1: '#93a96a', s: 1.1 });
+  const bush = shrub(rand, { target: '#6c7f4c', s: 1.0 });
   const rocks = [smoothRockGeo(11, 'boulder', 3), smoothRockGeo(12, 'slab', 3), smoothRockGeo(13, 'slab', 3), smoothRockGeo(14, 'tall', 3), smoothRockGeo(15, 'pebble', 2)];
   const info = mkInfo(field, seed);
   const land = (i) => i.h > 0.22 && i.slope < 0.35;
@@ -235,6 +139,7 @@ export function createFloraArchipelago({ field, seed = 2026, preset, colliders, 
     })
   ];
   const sc = createScatter({ field, info, defs, seed, preset, colliders, name: 'flora-solnhofen' });
+  hookLow(sc, fol);
   const dispose = sc.dispose; sc.dispose = () => { dispose(); fol.dispose(); rockM.dispose(); };
   return sc;
 }
@@ -242,15 +147,15 @@ export function createFloraArchipelago({ field, seed = 2026, preset, colliders, 
 // ============================================================ Etapa 3
 export function createFloraCoast({ field, seed = 2027, preset, colliders, fx, R = 22 }) {
   const rand = rnd(seed ^ 0xb2);
-  const fol = foliageMaterial(fx);
+  const fol = foliageMaterial(fx, { tint: 0xf2fbff, low: preset.name === 'low' });
   const rockM = rockMaterial(fx, { tint: 0xf2eddc, scale: 0.5 });
   const pm = palm(rand); const arau = araucaria(rand);
-  const mag = broadleaf(rand, { flower: ['#fff1f4', 0.07], h: 3.0, crown: ['#2f6a3a', '#6fa84c'], seed: 3 });
-  const lau = broadleaf(rand, { flower: ['#ffe9a8', 0.04], h: 3.6, crown: ['#285f34', '#5f9a48'], seed: 4, spread: 0.9 });
+  const mag = broadleaf(rand, { kind: 'mag', h: 3.0, target: '#3f7d3c', spread: 1.0 });
+  const lau = broadleaf(rand, { kind: 'lau', h: 3.6, target: '#356f3c', spread: 0.95 });
   const tf = treeFern(rand); const cyB = cycadBarrel(rand);
   const fern = fernGeo(rand, { fronds: 9, len: 1.0 }); const fern2 = fernGeo(rand, { fronds: 6, len: 0.7, tight: 0.15 });
   const horse = horsetailGeo(rand);
-  const bloom = shrub(rand, { c0: '#3b6a3a', c1: '#74a64e', fleck: ['#ffe8ee', 0.1], s: 1.1 });
+  const bloom = shrub(rand, { names: ['flowerA', 'shrubC', 'flowerA'], target: '#5a8a46', s: 1.0 });
   const rocks = [smoothRockGeo(21, 'boulder', 3), smoothRockGeo(22, 'slab', 3), smoothRockGeo(23, 'tall', 3), smoothRockGeo(24, 'pebble', 2)];
   const info = mkInfo(field, seed);
   const tt = tintFn(0.82, 1.2);
@@ -283,6 +188,7 @@ export function createFloraCoast({ field, seed = 2027, preset, colliders, fx, R 
     })
   ];
   const sc = createScatter({ field, info, defs, seed, preset, colliders, name: 'flora-maastricht' });
+  hookLow(sc, fol);
   const dispose = sc.dispose; sc.dispose = () => { dispose(); fol.dispose(); rockM.dispose(); };
   return sc;
 }
@@ -290,13 +196,13 @@ export function createFloraCoast({ field, seed = 2027, preset, colliders, fx, R 
 // ============================================================ Etapa 4
 export function createFloraBamboo({ field, seed = 2028, preset, colliders, fx, R = 22 }) {
   const rand = rnd(seed ^ 0xc3);
-  const fol = foliageMaterial(fx, { wind: 1.2 });
+  const fol = foliageMaterial(fx, { wind: 1.2, tint: 0xfffbea, low: preset.name === 'low' });
   const rockM = rockMaterial(fx, { tex: 'mossy_rock', tint: 0xe4ecd0, scale: 0.5 });
   const bam = bambooClump(rand); const pm = palm(rand); const ban = banana(rand);
-  const tree1 = broadleaf(rand, { h: 3.8, crown: ['#2e6a30', '#74ac46'], seed: 5 });
-  const tree2 = broadleaf(rand, { h: 3.0, crown: ['#3f7a34', '#a0c85a'], seed: 6, spread: 0.85 });
+  const tree1 = broadleaf(rand, { kind: 'oak', h: 3.8, target: '#4d8a36', bark: '#76604a' });
+  const tree2 = broadleaf(rand, { kind: 'mix', h: 3.0, target: '#5e9a3c', spread: 0.9, bark: '#6c5842' });
   const fern = fernGeo(rand, { fronds: 9, len: 1.0 });
-  const grass = grassTuft(rand); const grassT = grassTuft(rand, { n: 7, h0: 0.8, h1: 1.35, tip: '#d9c97c', base: '#5a8530', w: 0.045 });
+  const grass = grassTuft(rand); const grassT = grassTuft(rand, { names: ['grassE', 'grassC'], w: 1.25, target: '#8aa844' });
   const flowers = flowerTuft(rand);
   const rocks = [smoothRockGeo(31, 'boulder', 3), smoothRockGeo(32, 'slab', 3), smoothRockGeo(33, 'pebble', 2)];
   const info = mkInfo(field, seed);
@@ -330,6 +236,7 @@ export function createFloraBamboo({ field, seed = 2028, preset, colliders, fx, R
     })
   ];
   const sc = createScatter({ field, info, defs, seed, preset, colliders, name: 'flora-bamboo' });
+  hookLow(sc, fol);
   const dispose = sc.dispose; sc.dispose = () => { dispose(); fol.dispose(); rockM.dispose(); };
   return sc;
 }

@@ -5,26 +5,58 @@
 import * as THREE from 'three';
 import { mergeVertices } from '../../../vendor/jsm/utils/BufferGeometryUtils.js?v=315faec-music';
 import { noise3, fbm3 } from './rocks.js?v=315faec-music';
+import { ATLAS } from './atlasData.js?v=315faec-music';
+
+const WHITE = [(ATLAS.white.r[0] + ATLAS.white.r[2]) / 2, (ATLAS.white.r[1] + ATLAS.white.r[3]) / 2];
 
 // ---------- constructor de geometría con color por vértice ----------
 export class GeoBuilder {
-  constructor() { this.p = []; this.c = []; }
+  constructor() { this.p = []; this.c = []; this.cards = []; }
   tri(a, b, c, ca, cb = ca, cc = ca) {
     this.p.push(...a, ...b, ...c);
     this.c.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b, cc.r, cc.g, cc.b);
   }
-  /** Primitiva de three transformada por `m` y teñida de un color. */
-  prim(geo, m, color) {
+  /** Primitiva de three transformada por `m` y teñida de un color. `rect` (nombre del atlas) estira su UV sobre esa zona (corteza). */
+  prim(geo, m, color, rect = null) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     g.applyMatrix4(m);
     const pos = g.attributes.position.array;
+    const start = this.p.length / 3;
     for (let i = 0; i < pos.length; i += 3) { this.p.push(pos[i], pos[i + 1], pos[i + 2]); this.c.push(color.r, color.g, color.b); }
+    if (rect && g.attributes.uv) {
+      const r = ATLAS[rect].r; const uv = g.attributes.uv.array; const o = new Float32Array(uv.length);
+      for (let i = 0; i < uv.length; i += 2) { o[i] = r[0] + (r[2] - r[0]) * uv[i]; o[i + 1] = r[1] + (r[3] - r[1]) * uv[i + 1]; }
+      this.cards.push({ start, uv: o });
+    }
     g.dispose();
+  }
+  /**
+   * Carta de follaje: cuadrilátero (p00,p10,p11,p01) con una recorte del atlas (foto, alfa-test).
+   * `nrm(p)` da la normal por vértice (normales «infladas» hacia afuera: luz suave en el racimo).
+   */
+  card(name, P, color, nrm = null, flip = false, rotFlag = false) {
+    const r = Array.isArray(name) ? name : ATLAS[name].r;
+    const rot = Array.isArray(name) ? rotFlag : !!ATLAS[name].rot;
+    // rot: el recorte está girado 90° en el atlas (frondas largas): v de la fronda → u del atlas
+    const uvs = rot ? [[r[0], r[3]], [r[0], r[1]], [r[2], r[1]], [r[2], r[3]]] : [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
+    const idx = [0, 1, 2, 0, 2, 3];
+    const start = this.p.length / 3; const uv = new Float32Array(12); const nn = new Float32Array(18);
+    idx.forEach((k, j) => {
+      const q = P[k]; this.p.push(q.x, q.y, q.z); this.c.push(color.r, color.g, color.b);
+      const t = uvs[flip ? [1, 0, 3, 2][k] : k]; uv[j * 2] = t[0]; uv[j * 2 + 1] = t[1];
+      if (nrm) { const v = nrm(q); nn[j * 3] = v.x; nn[j * 3 + 1] = v.y; nn[j * 3 + 2] = v.z; }
+    });
+    this.cards.push({ start, uv });
+    if (nrm) (this.ov || (this.ov = [])).push({ start, n: nn });
   }
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    const nv = this.p.length / 3; const uv = new Float32Array(nv * 2);
+    for (let i = 0; i < nv; i++) { uv[i * 2] = WHITE[0]; uv[i * 2 + 1] = WHITE[1]; }
+    for (const c of this.cards) uv.set(c.uv, c.start * 2);
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.computeVertexNormals();
     if (this.ov) {
       const na = g.attributes.normal.array;

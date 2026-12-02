@@ -155,6 +155,8 @@ export function createScatter({ field, info, defs, seed = 1, preset, colliders =
     },
     totalInstances: () => species.reduce((a, s) => a + s.kept, 0),
     counts: () => Object.fromEntries(species.map((s) => [s.id, s.kept])),
+    /** Posiciones (x,y,z,escala) de las instancias de una especie: pruebas y capturas. */
+    positionsOf: (id) => { const s = species.find((q) => q.id === id); if (!s) return []; const o = []; for (let i = 0; i < s.kept; i++) o.push({ x: s.M[i * 16 + 12], y: s.M[i * 16 + 13], z: s.M[i * 16 + 14], s: Math.hypot(s.M[i * 16], s.M[i * 16 + 1], s.M[i * 16 + 2]) }); return o; },
     dispose() { for (const s of species) for (const m of s.meshes) m.dispose(); disposables.forEach((d) => d.dispose?.()); }
   };
 }
