@@ -5,7 +5,7 @@
  * (Tripo) y la primitiva queda de respaldo mientras llega o si falla.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=04ade50-hide';
+import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=492f8ed-orbit';
 
 const geoCache = new Map();
 const matCache = new Map();

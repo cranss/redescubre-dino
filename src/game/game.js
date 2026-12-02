@@ -8,9 +8,9 @@
  * Ganchos: window.__dino (pruebas / video).
  */
 import * as THREE from 'three';
-import { buildArena } from './arena.js?v=04ade50-hide';
-import { createCreature, animateCreature } from './creatures.js?v=04ade50-hide';
-import { sfx, music } from '../engine/audio.js?v=04ade50-hide';
+import { buildArena } from './arena.js?v=492f8ed-orbit';
+import { createCreature, animateCreature } from './creatures.js?v=492f8ed-orbit';
+import { sfx, music } from '../engine/audio.js?v=492f8ed-orbit';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
@@ -642,7 +642,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.t += dt;
     updateSky(dt);
     S.arena?.update?.(S.t, dt);
-    if (S.paused) { cam.update(S.player?.mesh.position || new THREE.Vector3(), dt); return; }
+    if (S.paused) { cam.update(S.player?.mesh.position || new THREE.Vector3(), dt, { heightAt: S.arena?.heightAt }); return; }
     if (S.mode === 'title' || !S.player) return;
     if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { const f = S.waitFn; S.waitFn = null; f?.(); } }
     if (S.mode === 'play') {
@@ -672,9 +672,9 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     // cámara + sombras
     const p = S.player.mesh.position;
     snapToGround();
-    cam.update(p, dt);
-    if (S.arena.heightAt) { const gy = S.arena.heightAt(camera.position.x, camera.position.z) + 0.7; if (camera.position.y < gy) camera.position.y = gy; }
+    cam.update(p, dt, { heightAt: S.arena.heightAt });
     if (S.shake > 0 && !cfg.reduceMotion) { S.shake = Math.max(0, S.shake - dt); camera.position.x += (rand() - 0.5) * S.shake; camera.position.y += (rand() - 0.5) * S.shake; }
+    cam.aim();
     lights.follow(p);
     if (blob && getPreset().blobShadows) blob.update([S.player, ...S.prey, ...S.threats.filter((q) => !q.noShadow)], S.arena.heightAt || 0); else blob?.update([]);
     if (S.mode === 'play' || S.mode === 'evolving') {

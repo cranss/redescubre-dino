@@ -9,10 +9,10 @@
  *       (sin ?tod)   parte a las 9:00 y el día pasa lento: 24 h en ~8 min.
  */
 import * as THREE from 'three';
-import { createTerrainField, buildTerrainMesh } from './triassic/terrain.js?v=04ade50-hide';
-import { createVegetation } from './triassic/vegetation.js?v=04ade50-hide';
-import { createDayCycle } from './triassic/daycycle.js?v=04ade50-hide';
-import { createSkyDome } from '../engine/skyDome.js?v=04ade50-hide';
+import { createTerrainField, buildTerrainMesh } from './triassic/terrain.js?v=492f8ed-orbit';
+import { createVegetation } from './triassic/vegetation.js?v=492f8ed-orbit';
+import { createDayCycle } from './triassic/daycycle.js?v=492f8ed-orbit';
+import { createSkyDome } from '../engine/skyDome.js?v=492f8ed-orbit';
 
 export const DAY_SECONDS = 480; // duración del ciclo por defecto (24 h de juego)
 

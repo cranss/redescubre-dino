@@ -9,8 +9,8 @@
  * (pocos draw calls). `arena.minZ` limita al jugador (agua); `arena.update(t)` anima fondo.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=04ade50-hide';
-import { buildTriassicArena } from './arenaTriassic.js?v=04ade50-hide';
+import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=492f8ed-orbit';
+import { buildTriassicArena } from './arenaTriassic.js?v=492f8ed-orbit';
 
 function groundTexture(hex, rand, repeat = 6) {
   const N = 512;
