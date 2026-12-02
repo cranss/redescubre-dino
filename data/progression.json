@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "_nota": "Ganchos abiertos (no son el camino principal). Moneda = puntos de evolución de la etapa. Textos en español de Chile, tú (sin voseo).",
+  "powerups": {
+    "_nota": "Sistema de power-ups: recoger → efecto con tiempo. Apagado por defecto; se prende con enabled:true o desde window.__dino.powerups.setEnabled(true). 'catalog' es el registro de efectos.",
+    "enabled": false,
+    "firstDelay": [30, 45],
+    "every": [45, 75],
+    "maxOnField": 1,
+    "catalog": {
+      "speed_boost": {
+        "name": "Impulso",
+        "banner": "¡Impulso! Correr no gasta puntos",
+        "duration": 6,
+        "color": "#ffd23f",
+        "weight": 1,
+        "effects": { "speedMul": 1.3, "runDrainMul": 0 }
+      }
+    }
+  },
+  "skills": {
+    "_nota": "Árbol de habilidades / evoluciones alternativas. kind: 'evolution' (cambia de especie y lleva a un final) | 'trait' (modificador). stages = índices de etapa (0..3) donde se ofrece; [] = aún sin ofrecer. requires = ids previos.",
+    "nodes": [
+      {
+        "id": "tyrannosaurus",
+        "kind": "evolution",
+        "enabled": true,
+        "name": "Tyrannosaurus",
+        "button": "Evolucionar a Tyrannosaurus",
+        "cost": 4,
+        "stages": [3],
+        "requires": [],
+        "outcome": "extinction",
+        "body": {
+          "from": { "stage": 0, "threat": "Herrerasaurus" },
+          "scale": 2.2,
+          "speed": 3.8,
+          "runSpeed": 6.4,
+          "_nota": "Modelo provisorio: el Herrerasaurus de la etapa 1 (amenaza) escalado, hasta tener un T. rex propio."
+        },
+        "banner": "¡Ahora eres un Tyrannosaurus!",
+        "label": "No hay dónde esconderse. ",
+        "seconds": 14,
+        "ending": {
+          "kicker": "Final malo",
+          "title": "Final malo: ¡extinción!",
+          "text": "Te volviste un Tyrannosaurus… pero el asteroide de hace unos 66 millones de años no hizo distinciones. Los dinosaurios no avianos se extinguieron; las aves sobrevivieron.",
+          "button": "Reintentar"
+        }
+      },
+      {
+        "id": "zancada_eficiente",
+        "kind": "trait",
+        "enabled": false,
+        "name": "Zancada eficiente",
+        "cost": 2,
+        "stages": [],
+        "requires": [],
+        "effects": { "runDrainMul": 0.7 }
+      }
+    ]
+  }
+}

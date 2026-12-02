@@ -413,8 +413,14 @@ export const music = {
   })
 };
 
+const muteListeners = new Set();
+export const isMuted = () => muted;
+/** Para el audio de los videos: se llama cuando cambia el silencio. Devuelve la función para dejar de escuchar. */
+export function onMuteChange(fn) { muteListeners.add(fn); return () => muteListeners.delete(fn); }
+
 export function setMuted(v) {
   muted = !!v;
+  muteListeners.forEach((fn) => { try { fn(muted); } catch { /* */ } });
   if (master) master.gain.value = muted ? 0 : 1;
   if (musicBus && ctx) {
     try { musicBus.gain.cancelScheduledValues(ctx.currentTime); } catch { /* */ }

@@ -7,6 +7,17 @@
       "_alt": "Cambiar a «Amenaza:» si Cranss lo confirma; nunca «comía»"
     },
     "kpgCause": "asteroid",
+    "moves": {
+      "_nota": "Correr y saltar cuestan puntos de evolución (stagePoints). Sin puntos se puede igual, pero con espera.",
+      "jumpCost": 0.25,
+      "runDrain": 0.4,
+      "brokeCooldown": 3,
+      "brokeRunBurst": 0.8,
+      "holdMs": 170,
+      "turnRate": 11,
+      "hop": { "vy": 5.4, "boost": 2.4, "invuln": 0.3, "cd": 0.5 },
+      "flap": { "vy": 6.4, "boost": 8.2, "invuln": 0.42, "cd": 0.72 }
+    },
     "_kpgCause": "asteroid (recomendado por Xditor: volcanes solo como brillo lejano) | volcano (volcán protagonista, discutible)",
     "artNote": "Reconstrucción artística",
     "lineageNote": "Un ejemplo de tu linaje, no un abuelo literal."
@@ -138,7 +149,7 @@
       "evolveAt": 5,
       "arena": {
         "theme": "ischigualasto",
-        "radius": 20,
+        "radius": 30,
         "ground": "#a79560",
         "skyTop": "#7db6e0",
         "skyHorizon": "#efe0bd",
@@ -152,7 +163,7 @@
           "color": "#f2c230",
           "scale": 0.4,
           "speed": 1.4,
-          "count": 8,
+          "count": 12,
           "points": 1
         },
         {
@@ -162,7 +173,7 @@
           "color": "#6b8f4a",
           "scale": 0.45,
           "speed": 2,
-          "count": 4,
+          "count": 6,
           "points": 2
         }
       ],
@@ -242,9 +253,10 @@
       "runSpeed": 6.6,
       "lives": 3,
       "evolveAt": 6,
+      "fly": true,
       "arena": {
         "theme": "archipelago",
-        "radius": 22,
+        "radius": 36,
         "ground": "#e6d3a0",
         "skyTop": "#58b0e8",
         "skyHorizon": "#f6ead0",
@@ -258,7 +270,7 @@
           "color": "#f2c230",
           "scale": 0.42,
           "speed": 1.6,
-          "count": 6,
+          "count": 9,
           "points": 1
         },
         {
@@ -268,7 +280,7 @@
           "color": "#6b8f4a",
           "scale": 0.45,
           "speed": 2.2,
-          "count": 4,
+          "count": 6,
           "points": 2
         }
       ],
@@ -359,9 +371,10 @@
       "runSpeed": 6.8,
       "lives": 3,
       "evolveAt": 4,
+      "fly": true,
       "arena": {
         "theme": "coast",
-        "radius": 22,
+        "radius": 40,
         "ground": "#e3d2a2",
         "skyTop": "#60b4e6",
         "skyHorizon": "#f7ecd2",
@@ -378,7 +391,7 @@
           "color": "#d0643c",
           "scale": 0.4,
           "speed": 1.8,
-          "count": 8,
+          "count": 12,
           "points": 1
         }
       ],
@@ -409,10 +422,18 @@
           "S27",
           "S25"
         ],
-        "seconds": 9,
-        "meteorEvery": 0.6,
-        "meteorRadius": 1.6,
-        "warn": 1.1,
+        "seconds": 18,
+        "meteorEvery": [0.95, 0.3],
+        "meteorRadius": [1.4, 2.1],
+        "warn": [1.3, 0.85],
+        "volleys": [0.45, 0.7, 0.88],
+        "volleySize": 3,
+        "skyPhases": [
+          { "at": 0, "top": "#6a2c1e", "hor": "#e98a46" },
+          { "at": 0.38, "top": "#4a1a14", "hor": "#d9602c" },
+          { "at": 0.72, "top": "#2a0f10", "hor": "#b8381c" },
+          { "at": 0.92, "top": "#5a1a10", "hor": "#ffb060" }
+        ],
         "music": "escape",
         "skyTop": "#6a2c1e",
         "skyHorizon": "#e98a46",
@@ -462,9 +483,10 @@
       "runSpeed": 7,
       "lives": 3,
       "evolveAt": 5,
+      "fly": true,
       "arena": {
         "theme": "bamboo",
-        "radius": 22,
+        "radius": 42,
         "ground": "#6f8a4a",
         "skyTop": "#5aaedf",
         "skyHorizon": "#e9efd0",
@@ -478,7 +500,7 @@
           "color": "#f2c230",
           "scale": 0.4,
           "speed": 1.8,
-          "count": 6,
+          "count": 9,
           "points": 1
         },
         {
@@ -488,7 +510,7 @@
           "color": "#f0e0a0",
           "scale": 0.22,
           "speed": 0,
-          "count": 8,
+          "count": 12,
           "points": 1
         }
       ],

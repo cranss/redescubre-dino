@@ -3,6 +3,7 @@
  * data/copy.es-CL.json, data/stages.json y data/sourcesList. Nunca se hornea.
  */
 import { loadAtlas, spritesForStage, findSprite, applySprite, figureHtml } from './sprites.js?v=315faec-music';
+import { attachBgVideo, videoWeakReason, bgPoster } from './bgvideo.js?v=32cc778-moves';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (s) => String(s ?? '').replace(/\s*\[VERIFICAR[^\]]*\]/gi, '').trim();
@@ -84,8 +85,10 @@ export function createUI(root, data = {}) {
       <button class="rbtn rbtn--pause" type="button" data-act="pause" aria-label="${esc(hCopy.pause || 'Pausa')}">${I.pause}</button>
     </div>
     <div class="ctrl-right">
+      <div class="impulse is-hidden" data-hud="impulse" role="status" aria-live="polite"><span data-hud="impulse-text"></span><i class="impulse__bar"><b data-hud="impulse-fill"></b></i></div>
       <button class="rbtn rbtn--jump" type="button" data-act="jump" aria-label="${esc(hCopy.jump || 'Saltar')}">${I.jump}</button>
     </div>
+    <button class="btn btn--primary rex-offer is-hidden" type="button" data-hud="offer"></button>
     <div class="threat is-hidden" data-hud="threat">
       <div class="threat__artwrap"><img data-hud="threat-sprite" alt="" hidden></div>
       <div class="threat__edge"><img src="ui/hud/threat-edge-arrow.svg" alt=""></div>
@@ -126,6 +129,7 @@ export function createUI(root, data = {}) {
   };
 
   const hideModals = () => {
+    dropBgVideo();
     clearLock();
     card.classList.add('is-hidden');
     card.hidden = true;
@@ -198,7 +202,17 @@ export function createUI(root, data = {}) {
     [land, port].forEach((href) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'image'; l.href = href; document.head.appendChild(l); });
   };
 
+  // ---- videos de fondo (título / final): el webp del CSS es el respaldo
+  const VIDEO = { title: 'ui/video/dinastia-title-loop-v1.mp4', final: 'ui/video/dinastia-final-gallina-v1.mp4' };
+  let bgv = null;
+  let videoPolicy = () => ({ low: false });
+  const dropBgVideo = () => { bgv?.dispose(); bgv = null; };
+  // En vertical (retrato) un video 16:9 con cover deja ver ~25 % del cuadro (dino/gallina cortados): ahí se usa el webp vertical.
+  const wideEnough = () => (window.innerWidth || 1) / (window.innerHeight || 1) >= 1.1;
+  const videoOk = () => wideEnough() && !videoWeakReason(!!videoPolicy().low, reduceMotion);
+
   const showKitScreen = (cls, html) => {
+    dropBgVideo();
     hideModals();
     hud.classList.add('is-hidden');
     screen.style.background = '';
@@ -236,6 +250,9 @@ export function createUI(root, data = {}) {
 
   const api = {
     root: ui,
+    setVideoPolicy(fn) { videoPolicy = fn; },
+    /** ¿Se puede usar el video del final? (devuelve su descripción o null → usar webp + fanfarria) */
+    endVideo() { return videoOk() ? { src: VIDEO.final, poster: bgPoster('bg-final') } : null; },
     cardOpen() { if (current === 'play') return false; return !card.classList.contains('is-hidden') || (screen && !screen.hidden); },
     close(force = false) {
       if (!force && isLocked()) { nudgeLocked(); return false; }
@@ -257,7 +274,7 @@ export function createUI(root, data = {}) {
       const p = $(hud, '[data-hud="portrait"]');
       if (p) p.style.backgroundImage = `url(${port})`;
       prefetchBg(stage.ui?.bg);
-      const useFlap = i === 2;
+      const useFlap = !!stage.fly;
       const btn = $(hud, '.rbtn--jump');
       if (btn) {
         btn.dataset.act = useFlap ? 'flap' : 'jump';
@@ -266,7 +283,23 @@ export function createUI(root, data = {}) {
         btn.innerHTML = useFlap ? I.flap : I.jump;
       }
     },
-    update({ label, progress, lives, maxLives, score, time, energy, timer } = {}) {
+    update({ label, progress, lives, maxLives, score, time, timer, impulse } = {}) {
+      if (impulse) {
+        const el = $(hud, '[data-hud="impulse"]');
+        let txt = '';
+        if (impulse.bursting) txt = hCopy.impulseGo || '¡Impulso!';
+        else if (impulse.cd > 0.001) txt = (hCopy.impulseIn || 'Impulso en {n} s').replace('{n}', String(Math.ceil(impulse.cd)));
+        else if (impulse.broke) txt = hCopy.impulseReady || 'Sin puntos · impulso listo';
+        if (el) {
+          el.classList.toggle('is-hidden', !txt);
+          el.classList.toggle('is-ready', !impulse.cd && !!txt);
+          el.classList.toggle('is-pulse', !!impulse.pulse);
+          if (txt) {
+            const tx = $(hud, '[data-hud="impulse-text"]'); if (tx.textContent !== txt) tx.textContent = txt;
+            $(hud, '[data-hud="impulse-fill"]').style.width = `${Math.round((impulse.total ? 1 - Math.min(1, impulse.cd / impulse.total) : 1) * 100)}%`;
+          }
+        }
+      }
       const pts = $(hud, '[data-hud="points"]');
       if (pts) pts.textContent = score ?? 0;
       const meter = $(hud, '.meter');
@@ -303,6 +336,23 @@ export function createUI(root, data = {}) {
         if (img && def) { applySprite(img, def, { mirror, height: 56 }); img.hidden = false; }
         else if (img) img.hidden = true;
       }
+    },
+    /** Oferta de evolución alternativa (árbol de habilidades). null = oculta. */
+    setOffer(o) {
+      const b = $(hud, '[data-hud="offer"]');
+      if (!b) return;
+      if (!o) { if (!b.classList.contains('is-hidden')) b.classList.add('is-hidden'); b.dataset.key = ''; return; }
+      const key = `${o.id}|${o.ready}|${o.missing}`;
+      if (b.dataset.key === key) return;
+      b.dataset.key = key; b.dataset.id = o.id;
+      b.classList.remove('is-hidden');
+      b.classList.toggle('is-off', !o.ready);
+      b.setAttribute('aria-disabled', o.ready ? 'false' : 'true');
+      b.textContent = o.ready ? `${o.label} · ${o.cost} pts` : `${o.label} · ${o.cost} pts (faltan ${o.missing})`;
+    },
+    bindOffer(fn) {
+      const b = $(hud, '[data-hud="offer"]');
+      b?.addEventListener('click', () => fn(b.dataset.id));
     },
     banner(text, ms = 1500) {
       toast.textContent = clean(text);
@@ -362,6 +412,7 @@ export function createUI(root, data = {}) {
       `);
       screen.querySelector('[data-act="play"]').addEventListener('click', () => api.close(true));
       screen.querySelector('[data-act="sources"]').addEventListener('click', () => onSources?.());
+      if (videoOk()) bgv = attachBgVideo(screen, { src: VIDEO.title, poster: bgPoster('bg-title'), loop: true, position: 'left' });
       openLock(0);
     },
 
@@ -431,7 +482,8 @@ export function createUI(root, data = {}) {
       onClose = cb;
       const line1 = clean(opts.line1 || fCopy.line1 || '');
       const line2 = clean(opts.line2 || fCopy.line2 || '');
-      showKitScreen('bg-final', `
+      const vid = opts.video && videoOk() ? opts.video : null;
+      showKitScreen(`bg-final${vid ? ' fin-pre' : ''}`, `
         <div class="panel-ink fin-panel"><span class="l1">${esc(line1)}</span><span class="l2">${esc(line2)}</span></div>
         <div class="bubble fin-bubble">${esc(opts.cluck || fCopy.cluck || '¡Coc, coc!')}</div>
         <div class="fin-btns">
@@ -447,7 +499,29 @@ export function createUI(root, data = {}) {
         if (isLocked()) { nudgeLocked(); return; }
         const fn = opts.onAgain; onClose = null; hideModals(); fn?.();
       });
-      openLock(800, screen);
+      const guarded = [...screen.querySelectorAll('.fin-panel, .fin-bubble, .fin-btns')];
+      let revealed = false;
+      const reveal = () => {
+        if (revealed) return;
+        revealed = true;
+        guarded.forEach((g) => { g.inert = false; });
+        screen.classList.add('is-reveal');
+        opts.onReveal?.();
+        openLock(800, screen);
+      };
+      if (!vid) { reveal(); return; }
+      // video: se ve completo (con su audio), queda en el último cuadro (= bg-final) y entonces aparecen los textos
+      guarded.forEach((g) => { g.inert = true; });
+      bgv = attachBgVideo(screen, {
+        src: vid.src, poster: vid.poster, loop: false, audio: true, position: 'center',
+        muted: vid.isMuted, onMute: vid.onMute,
+        onPlaying: (info) => opts.onVideoStart?.(info),
+        onEnded: reveal,
+        onFail: (why) => { bgv = null; reveal(); opts.onVideoFail?.(why); }
+      });
+      // toque / Espacio / Enter durante el video: salta al último cuadro
+      const skip = () => { if (!revealed) bgv?.skip(); };
+      screen.addEventListener('pointerdown', skip, { once: true });
     },
 
     showDatoReal(opts, cb) {

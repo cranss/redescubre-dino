@@ -13,7 +13,7 @@
     "title": "Cómo jugar",
     "text": "Corre, come y esquiva. ¡Sobrevive y salta a la siguiente era!",
     "move": "Mueve",
-    "jump": "Salta o aletea",
+    "jump": "Toca: salta o aletea. Mantén: corre",
     "keys": "Flechas o WASD",
     "space": "Espacio",
     "go": "¡Vamos!",
@@ -37,7 +37,10 @@
       "+50"
     ],
     "_notes": "Timer chip is OPTIONAL and only used in the stage-3 escape (Xditor/Cranss: no global countdown, no per-stage timer elsewhere). Stage badge shows n de 4. Stage 2 uses the flap (wing) button; other stages the arrow button.",
-    "flap": "Aletear"
+    "flap": "Aletear",
+    "impulseIn": "Impulso en {n} s",
+    "impulseReady": "Sin puntos · impulso listo",
+    "impulseGo": "¡Impulso!"
   },
   "continue": "Continuar",
   "bridge": {

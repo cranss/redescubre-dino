@@ -1,7 +1,7 @@
 /**
  * Controles del kit: d-pad analógico (esquina inferior izquierda) y botón
- * naranja de salto (hoy dispara «correr / aleteo»; el aleteo de la etapa 2
- * todavía no está implementado). También se puede arrastrar en la mitad
+ * naranja de acción (toque = salta/aletea, mantener = corre; igual que Espacio).
+ * También se puede arrastrar en la mitad
  * izquierda, como antes, si el toque no cae en un control del HUD.
  */
 export function bindKitControls(root, input) {
@@ -43,19 +43,9 @@ export function bindKitControls(root, input) {
   bindPad(dpad);
 
   if (jump) {
-    const isFlap = () => jump.classList.contains('is-flap') || jump.getAttribute('data-act') === 'flap';
-    const on = (e) => {
-      e.preventDefault();
-      if (isFlap()) { input.setFlapTouch?.(true); input.queueFlap?.(); }
-      else input.setRunTouch(true);
-      jump.classList.add('is-down');
-    };
-    const off = (e) => {
-      e.preventDefault();
-      if (isFlap()) input.setFlapTouch?.(false);
-      input.setRunTouch(false);
-      jump.classList.remove('is-down');
-    };
+    // Un solo botón, igual que Espacio: toque corto = salta / aletea; mantener = corre.
+    const on = (e) => { e.preventDefault(); input.actPress(e.timeStamp); jump.classList.add('is-down'); };
+    const off = (e) => { e.preventDefault(); input.actRelease(e.timeStamp); jump.classList.remove('is-down'); };
     jump.addEventListener('pointerdown', on);
     jump.addEventListener('pointerup', off);
     jump.addEventListener('pointercancel', off);

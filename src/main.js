@@ -13,12 +13,12 @@ import * as THREE from 'three';
 import { resolveQuality, presetFor, saveQuality } from './engine/quality.js?v=315faec-music';
 import { createRenderer, addLights, createSky } from './engine/renderer.js?v=315faec-music';
 import { createFollowCamera, bindOrbit } from './engine/camera.js?v=315faec-music';
-import { createInput } from './engine/input.js?v=315faec-music';
-import { bindKitControls } from './engine/touch.js?v=315faec-music';
+import { createInput } from './engine/input.js?v=32cc778-moves';
+import { bindKitControls } from './engine/touch.js?v=32cc778-moves';
 import { createBlobShadows } from './engine/blobShadows.js?v=315faec-music';
-import { installAudioUnlock, setMuted, music } from './engine/audio.js?v=315faec-music';
-import { createUI } from './game/ui.js?v=315faec-music';
-import { createGame } from './game/game.js?v=315faec-music';
+import { installAudioUnlock, setMuted, music } from './engine/audio.js?v=32cc778-moves';
+import { createUI } from './game/ui.js?v=32cc778-moves';
+import { createGame } from './game/game.js?v=32cc778-moves';
 
 const params = new URLSearchParams(location.search);
 const app = document.getElementById('app');
@@ -41,8 +41,10 @@ async function boot() {
 
   const data = await (await fetch('data/stages.json', { cache: 'no-cache' })).json();
   try { data.copy = await (await fetch('data/copy.es-CL.json', { cache: 'no-cache' })).json(); } catch { data.copy = {}; }
+  try { data.progression = await (await fetch('data/progression.json', { cache: 'no-cache' })).json(); } catch { data.progression = {}; }
   try { data.sprites = await (await fetch('ui/sprites/sprites.json', { cache: 'no-cache' })).json(); } catch { data.sprites = { sprites: [] }; }
   const ui = createUI(app, data);
+  ui.setVideoPolicy(() => ({ low: level === 'low' })); // equipo débil → webp en vez de video
   const touch = bindKitControls(ui.root, input);
   bindOrbit(cam, renderer.domElement, {
     isActive: () => document.body.dataset.screen === 'play' && !ui.cardOpen()

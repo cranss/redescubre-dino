@@ -10,7 +10,11 @@
 import * as THREE from 'three';
 import { buildArena } from './arena.js?v=315faec-music';
 import { createCreature, animateCreature } from './creatures.js?v=315faec-music';
-import { sfx, music } from '../engine/audio.js?v=315faec-music';
+import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=32cc778-moves';
+import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=32cc778-moves';
+import { createSpeedLines } from '../engine/speedLines.js?v=32cc778-moves';
+import { createProgression } from './progression.js?v=32cc778-moves';
+import { createPowerups } from './powerups.js?v=32cc778-moves';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
@@ -23,6 +27,9 @@ export function mulberry32(seed) {
   };
 }
 
+const ramp = (v, p) => (Array.isArray(v) ? v[0] + (v[1] - v[0]) * p : v);
+const UP = new THREE.Vector3(0, 1, 0);
+const BACK = new THREE.Vector3();
 const BODY_R = 0.42; // radio de colisión por unidad de escala
 const EVOLVE_S = 1.6;
 const CARD_LOCK = 3000; // ui-guidelines: «Continuar» disponible tras 3 s
@@ -36,7 +43,9 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   const S = {
     mode: 'title', phase: 'forage', stageIndex: 0, stage: null, arena: null,
     player: null, prey: [], threats: [], meteors: [], marks: [], fx: [], ash: null,
-    stagePoints: 0, score: 0, lives: 3, maxLives: 3, energy: 1, invuln: 0,
+    stagePoints: 0, score: 0, lives: 3, maxLives: 3, invuln: 0,
+    stats: { speed: 3.4, runSpeed: 6 }, impulseCD: 0, bursting: false, burst: 0, fxSpeed: 0, cdPulse: 0, brokeWarned: false,
+    bad: false, alt: null, altSwapped: false, esc: null, escapeTotal: 10, bolide: null, volleys: [], skyPhase: -1, rumbleClock: 0,
     time: 0, t: 0, escapeLeft: 0, meteorClock: 0, evolveT: 0, shake: 0, stepClock: 0, eats: 0, wait: 0, waitFn: null,
     airborne: false, flapVy: 0, flapBoost: 0, flapCD: 0, flapT: 0,
     knock: new THREE.Vector3(), demo: !!opts.demo, paused: false,
@@ -44,6 +53,25 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   };
   const world = new THREE.Group();
   scene.add(world);
+  if (!camera.parent) scene.add(camera); // las líneas de velocidad cuelgan de la cámara
+  /** Movimiento: costos en puntos, salto, giro (data.settings.moves; ver stages.json). */
+  const MV = Object.assign({ jumpCost: 0.25, runDrain: 0.4, brokeCooldown: 3, brokeRunBurst: 0.8, holdMs: 170, turnRate: 11,
+    hop: { vy: 5.4, boost: 2.4, invuln: 0.3, cd: 0.5 }, flap: { vy: 6.4, boost: 8.2, invuln: 0.42, cd: 0.72 } }, cfg.moves || {});
+  input.setHoldMs?.(MV.holdMs);
+  input.setGate?.(() => S.mode === 'play' && !S.paused && !ui.cardOpen());
+  const lines = createSpeedLines(camera, { count: getPreset().name === 'low' ? 14 : 22 });
+  const prog = createProgression(data.progression || {});
+  const pow = createPowerups({
+    data: data.progression || {}, world, rand,
+    getPlayer: () => S.player?.mesh.position || null,
+    getArenaRadius: () => S.arena?.radius || 20,
+    getMinZ: () => S.arena?.minZ ?? -Infinity,
+    onPickup: (id, def) => { sfx.eat(); ui.banner(def.banner || def.name || '¡Power-up!', 1400); }
+  });
+  const mods = () => {
+    const a = prog.modifiers(); const b = pow.modifiers();
+    return { speedMul: a.speedMul * b.speedMul, runDrainMul: a.runDrainMul * b.runDrainMul, jumpCostMul: a.jumpCostMul * b.jumpCostMul };
+  };
   const axis = { x: 0, z: 0 };
   const tmp = new THREE.Vector3();
   const dir = new THREE.Vector3();
@@ -85,7 +113,8 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   function clearWorld() {
     for (const o of [...world.children]) world.remove(o);
     S.arena?.dispose?.();
-    S.prey = []; S.threats = []; S.meteors = []; S.marks = []; S.fx = []; S.ash = null;
+    S.prey = []; S.threats = []; S.meteors = []; S.marks = []; S.fx = []; S.ash = null; S.bolide = null;
+    pow.clear();
   }
 
   function setSky(topHex, horHex, instant = true, dur = 3) {
@@ -106,6 +135,8 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.stageIndex = i;
     const st = S.stage = stages[i];
     S.phase = 'forage';
+    S.bad = false; S.alt = null; S.altSwapped = false; S.esc = null; prog.reset();
+    S.stats = { speed: st.speed, runSpeed: st.runSpeed };
     S.arena = buildArena(st, getPreset(), rand, { scene, camera, lights, sky, getPreset, getPlayerPos: () => S.player?.mesh.position || null });
     world.add(S.arena.group);
     cam.setRig(S.arena.cameraRig || null);
@@ -130,7 +161,8 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     snapToGround();
     S.stagePoints = 0;
     S.maxLives = S.lives = st.lives || 3;
-    S.energy = 1; S.invuln = 0; S.knock.set(0, 0, 0);
+    S.invuln = 0; S.knock.set(0, 0, 0);
+    S.impulseCD = 0; S.bursting = false; S.burst = 0; S.fxSpeed = 0; S.brokeWarned = false;
     S.airborne = false; S.flapVy = 0; S.flapBoost = 0; S.flapCD = 0; S.flapT = 0;
     S.escapeLeft = 0; S.meteorClock = 0; S.eats = 0;
     ui.setStage({ ...st, n: i + 1 }, stages.length);
@@ -218,23 +250,34 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       kicker: e.kicker, title: e.title, text: e.text,
       extra: asteroid ? e.volcanoNote || '' : '', sources: srcLabel(e.sources), button: '¡Corre!', variant: 'escape', lock: CARD_LOCK
     }, () => {
-      S.phase = 'escape';
-      S.escapeLeft = e.seconds || 10; S.meteorClock = 0;
-      for (const a of S.prey) { a.dead = true; a.mesh.visible = false; a.respawn = 1e9; }
-      setSky(e.skyTop || '#6a2c1e', e.skyHorizon || '#e98a46', false, 3);
-      S.arena.addVolcano?.({ prominent: !asteroid });
-      makeAsh();
-      music.setDanger(true);
-      music.play(e.music || 'escape');
+      beginEscape(e);
       S.mode = 'play'; ui.showHud(true);
     });
   }
 
+  /** Fase de escape (asteroide K-Pg). `bad` = final malo de una evolución alternativa: no se puede ganar. */
+  function beginEscape(e, { bad = false } = {}) {
+    S.phase = 'escape'; S.bad = bad; S.esc = e;
+    S.escapeTotal = e.seconds || 10; S.escapeLeft = S.escapeTotal; S.meteorClock = 0;
+    S.volleys = (e.volleys || []).map((at) => ({ at, done: false }));
+    S.skyPhase = -1; S.rumbleClock = 0;
+    for (const a of S.prey) { a.dead = true; a.mesh.visible = false; a.respawn = 1e9; }
+    if (bad) for (const a of S.threats) { a.dead = true; a.mesh.visible = false; if (a.mk) { dropMark(a.mk); a.mk = null; } }
+    setSky(e.skyTop || '#6a2c1e', e.skyHorizon || '#e98a46', false, 3);
+    S.skyPhase = 0;
+    S.arena.addVolcano?.({ prominent: !asteroid });
+    makeAsh();
+    makeBolide();
+    music.setDanger(true);
+    music.play(e.music || 'escape');
+  }
+
   function makeAsh() {
-    const n = getPreset().shadows ? 260 : 120;
+    const n = getPreset().shadows ? 420 : 180;
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = (rand() - 0.5) * 30; pos[i * 3 + 1] = rand() * 14; pos[i * 3 + 2] = (rand() - 0.5) * 30; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setDrawRange(0, Math.floor(n * 0.35));
     const m = new THREE.PointsMaterial({ color: 0xd9cfc4, size: 0.14, transparent: true, opacity: 0.75, depthWrite: false, sizeAttenuation: true });
     const pts = new THREE.Points(g, m);
     pts.frustumCulled = false;
@@ -245,13 +288,39 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     if (!S.ash) return;
     const { pts, pos, n } = S.ash;
     const p = S.player.mesh.position;
+    const k = S.phase === 'escape' ? 1 - Math.max(0, S.escapeLeft) / S.escapeTotal : 0;
+    pts.geometry.setDrawRange(0, Math.floor(n * (0.35 + 0.65 * k)));
+    const fall = 1 + k * 1.2;
     for (let i = 0; i < n; i++) {
-      pos[i * 3 + 1] -= (1.2 + (i % 5) * 0.25) * dt;
+      pos[i * 3 + 1] -= (1.2 + (i % 5) * 0.25) * fall * dt;
       pos[i * 3] += (0.5 + Math.sin(S.t + i) * 0.2) * dt;
       if (pos[i * 3 + 1] < 0) { pos[i * 3 + 1] = 13 + rand(); pos[i * 3] = p.x + (rand() - 0.5) * 30; pos[i * 3 + 2] = p.z + (rand() - 0.5) * 30; }
       if (pos[i * 3] - p.x > 15) pos[i * 3] -= 30;
     }
     pts.geometry.attributes.position.needsUpdate = true;
+  }
+
+  /** El asteroide: una bola incandescente que crece y baja por el cielo (barato: 2 esferas y un cono). */
+  function makeBolide() {
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd8a0, fog: false }));
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(1.7, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.35, depthWrite: false, fog: false }));
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.9, 9, 10, 1, true).translate(0, 4.5, 0), new THREE.MeshBasicMaterial({ color: 0xff9a40, transparent: true, opacity: 0.4, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    g.add(glow, core, tail);
+    g.frustumCulled = false; g.visible = false;
+    world.add(g);
+    S.bolide = { g, core, glow, tail };
+  }
+  function updateBolide(p) {
+    const b = S.bolide; if (!b) return;
+    const pp = S.player.mesh.position;
+    b.g.visible = true;
+    const k = p * p;
+    const r = 1.2 + 6.5 * k;
+    b.g.position.set(pp.x - 26 + 14 * p, pp.y + 44 - 28 * p, pp.z - 50 + 14 * p);
+    b.core.scale.setScalar(r); b.glow.scale.setScalar(r * (1 + 0.06 * Math.sin(S.t * 9)));
+    b.tail.scale.set(r, r * (1 + 1.5 * p), r);
+    b.tail.quaternion.setFromUnitVectors(UP, BACK.set(-14, 28, -14).normalize());
   }
 
   function nextStage() {
@@ -269,6 +338,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   function hurt(from) {
     if (S.invuln > 0 || S.mode !== 'play') return;
+    if (S.bad) { S.shake = Math.max(S.shake, 0.3); sfx.lavaBurst(); return; } // un dinosaurio gigante no se inmuta (el final ya está escrito)
     S.lives -= 1;
     S.stagePoints = Math.max(0, S.stagePoints - 1);
     S.invuln = 1.6;
@@ -302,6 +372,8 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   function endingCheer() {
     const e = data.ending || {};
+    const vf = ui.endVideo?.();
+    if (vf) return endingVideo(e, vf);
     endingScene(stages[stages.length - 1].model, 1.5);
     ui.showHud(false);
     music.play('fanfare');
@@ -317,6 +389,29 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         onAgain: restartRun
       }, (next) => { if (next === 'fact' || next == null) endingFact(); });
     };
+  }
+
+  /**
+   * Final bueno con video (dinastia-final-gallina-v1.mp4, con audio): la música del juego se apaga
+   * (0,5 s) y suena el audio del video; la fanfarria v1 NO suena a la vez. Si el video no puede
+   * sonar (autoplay bloqueado / falla / se entrecorta) se usa la fanfarria como antes.
+   */
+  function endingVideo(e, vf) {
+    ui.showHud(false);
+    S.mode = 'ending';
+    music.play(null);
+    let fanfared = false;
+    const fanfare = () => { if (fanfared || isMuted()) return; fanfared = true; music.play('fanfare'); music.duck(); };
+    ui.showFinal({
+      line1: e.cheer?.text,
+      line2: e.reveal?.text,
+      cluck: e.reveal?.cluck,
+      onAgain: restartRun,
+      video: { src: vf.src, poster: vf.poster, isMuted, onMute: onMuteChange },
+      onVideoStart: ({ audible }) => { if (!audible) fanfare(); },
+      onVideoFail: fanfare,
+      onReveal: () => sfx.cluck?.()
+    }, (next) => { if (next === 'fact' || next == null) endingFact(); });
   }
 
   function endingFact() {
@@ -353,13 +448,14 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const pos = new THREE.Vector3(p.x + (rand() - 0.5) * 9, 0, p.z + (rand() - 0.5) * 9);
     if (pos.length() > S.arena.radius - 1) pos.setLength(S.arena.radius - 1);
     pos.z = Math.max(pos.z, minZ() + 1.5);
-    const r = e.meteorRadius || 1.5;
+    const pr = 1 - Math.max(0, S.escapeLeft) / S.escapeTotal;
+    const r = ramp(e.meteorRadius, pr) || 1.5;
     const warn = new THREE.Mesh(warnGeo, new THREE.MeshBasicMaterial({ color: 0xff3b1f, transparent: true, opacity: 0.8, depthWrite: false }));
     warn.scale.setScalar(r); warn.position.copy(pos).setY(0.07);
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.castShadow = !!getPreset().shadows; rock.scale.setScalar(r * 0.8);
     world.add(warn, rock);
-    S.meteors.push({ pos, r, t: 0, warnT: e.warn || 1, warn, rock });
+    S.meteors.push({ pos, r, t: 0, warnT: ramp(e.warn, pr) || 1, warn, rock });
   }
 
   // ---------- update ----------
@@ -388,29 +484,74 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     return S.threats.some((q) => q.mesh.position.distanceTo(p) < 5) || hazards().length > 0;
   }
 
+  /**
+   * Movimiento del jugador.
+   *  - Entrada relativa a la cámara; el modelo gira suave hacia donde va (facing.js, como Webgeons).
+   *  - Espacio / botón: toque = salta (aletea en etapas de aves), mantener = correr (input.js).
+   *  - Correr gasta puntos por segundo y saltar un poco por salto (settings.moves). Sin puntos se
+   *    puede igual, pero cada impulso (salto o ráfaga de carrera) tiene espera de brokeCooldown s.
+   */
   function movePlayer(dt) {
     const pl = S.player;
-    let wantRun;
-    if (S.demo) wantRun = steerDemo(); else { input.axis(axis); cam.applyAxis(axis); wantRun = input.running(); }
-    const moving = axis.x || axis.z;
-    const run = wantRun && moving && S.energy > 0.02;
-    S.energy = Math.max(0, Math.min(1, S.energy + (run ? -0.38 : 0.22) * dt));
-    const sp = run ? S.stage.runSpeed : S.stage.speed;
+    const M = mods();
+    let wantRun; let fyaw = null;
+    if (S.demo) { wantRun = steerDemo(); fyaw = facingYaw(0, axis.x, axis.z); }
+    else {
+      input.axis(axis);
+      fyaw = facingYaw(cam.yaw(), axis.x, axis.z);   // con la entrada cruda, antes de rotarla al marco de la cámara
+      cam.applyAxis(axis);
+      wantRun = input.running();
+    }
+    const moving = !!(axis.x || axis.z);
+    S.impulseCD = Math.max(0, S.impulseCD - dt);
+    S.cdPulse = Math.max(0, S.cdPulse - dt);
+
+    // ---- correr: cuesta puntos
+    const broke = S.stagePoints <= 0.001;
+    let run = false;
+    if (S.bursting) {
+      run = wantRun && moving;
+      if (!broke) S.bursting = false; // volvió a tener puntos: corre normal
+    } else if (wantRun && moving) {
+      if (!broke) { run = true; S.stagePoints = Math.max(0, S.stagePoints - MV.runDrain * M.runDrainMul * dt); }
+      else if (S.impulseCD <= 0) { S.bursting = true; S.burst = MV.brokeRunBurst; run = true; }
+      else if (S.cdPulse <= 0) S.cdPulse = 0.35;
+    }
+    if (S.bursting) {
+      S.burst -= dt;
+      if (S.burst <= 0 || !run) { S.bursting = false; S.burst = 0; S.impulseCD = MV.brokeCooldown; run = run && S.burst > 0; }
+    }
+    if (S.stagePoints <= 0.001 && !S.brokeWarned && S.mode === 'play') {
+      S.brokeWarned = true;
+      ui.banner(`Sin puntos: un impulso cada ${MV.brokeCooldown} s`, 1400);
+    } else if (S.stagePoints > 0.5) S.brokeWarned = false;
+
+    // ---- giro hacia donde va (sin strafing ni moonwalk)
+    let turn = 0; let err = 0;
+    if (moving && fyaw != null) {
+      const r = turnToward(pl.mesh.rotation.y, fyaw, dt, MV.turnRate);
+      err = r.err; turn = Math.max(-1, Math.min(1, r.err));
+      pl.mesh.rotation.y = r.yaw;
+    }
+    const sp = (run ? S.stats.runSpeed : S.stats.speed) * M.speedMul * (moving ? alignSpeed(err) : 1);
     pl.vel.set(axis.x * sp, 0, axis.z * sp);
-    // Aleteo (solo etapa 2): salto corto + planeo y un empujón para escapar.
-    const canFlap = (S.stageIndex === 1) && S.mode === 'play';
+
+    // ---- salto / aleteo (todas las etapas): toque corto de la acción
+    const jd = S.stage.fly ? MV.flap : MV.hop;
     S.flapCD = Math.max(0, S.flapCD - dt);
     S.flapT = Math.max(0, S.flapT - dt);
-    const queued = input.consumeFlap?.() || false;
-    const wantFlap = canFlap && S.time > 0.3 && (queued || (S.demo && S.threats.some((q) => q.mesh.position.distanceTo(pl.mesh.position) < 4.6) && S.flapCD <= 0 && !S.airborne));
-    if (wantFlap && !S.airborne && S.flapCD <= 0) {
-      S.airborne = true;
-      S.flapVy = 6.4;
-      S.flapBoost = 8.2;
-      S.flapT = 0.62;
-      S.flapCD = 0.72;
-      S.invuln = Math.max(S.invuln, 0.42);
-      S.energy = Math.max(0, S.energy - 0.08);
+    const queued = input.consumeJump?.() || false;
+    const demoJump = S.demo && S.threats.some((q) => !q.dead && q.mesh.position.distanceTo(pl.mesh.position) < 4.6);
+    if (S.time > 0.3 && !S.airborne && S.flapCD <= 0 && (queued || demoJump)) {
+      let ok = true;
+      if (S.stagePoints > 0.001) S.stagePoints = Math.max(0, S.stagePoints - MV.jumpCost * M.jumpCostMul);
+      else if (S.impulseCD <= 0 && !S.bursting) S.impulseCD = MV.brokeCooldown;
+      else ok = false;
+      if (ok) {
+        S.airborne = true; S.flapVy = jd.vy; S.flapBoost = jd.boost; S.flapT = 0.62; S.flapCD = jd.cd;
+        S.invuln = Math.max(S.invuln, jd.invuln);
+        sfx.step(1.4);
+      } else S.cdPulse = 0.35;
     }
     if (S.airborne || S.flapBoost > 0) {
       const faceX = moving ? axis.x : -Math.sin(pl.mesh.rotation.y);
@@ -434,17 +575,16 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const lim = S.arena.radius - pl.radius;
     if (pl.mesh.position.length() > lim) pl.mesh.position.setLength(lim);
     if (pl.mesh.position.z < minZ()) pl.mesh.position.z = minZ();
-    let turn = 0;
     if (moving) {
-      const yaw = Math.atan2(-axis.x, -axis.z);
-      let d = yaw - pl.mesh.rotation.y;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      pl.mesh.rotation.y += d * Math.min(1, 12 * dt);
-      turn = Math.max(-1, Math.min(1, d));
       S.stepClock -= dt;
       if (S.stepClock <= 0) { sfx.step(0.6); S.stepClock = run ? 0.17 : 0.28; }
     }
-    animateCreature(pl.c, S.t, Math.hypot(pl.vel.x, pl.vel.z) / (S.stage.runSpeed || 6), 0, turn);
+    // líneas de velocidad: al correr, al aletear (etapas de aves) y con power-ups de velocidad
+    let fx = run ? 1 : 0;
+    if (S.airborne && S.stage.fly) fx = Math.max(fx, 0.85);
+    if (moving && M.speedMul > 1.05) fx = Math.max(fx, 0.6);
+    S.fxSpeed = fx;
+    animateCreature(pl.c, S.t, Math.hypot(pl.vel.x, pl.vel.z) / (S.stats.runSpeed || 6), 0, turn);
     pl.mesh.visible = S.invuln <= 0 || Math.floor(S.invuln * 12) % 2 === 0;
   }
 
@@ -602,10 +742,27 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   }
 
   function updateEscape(dt) {
-    const e = S.stage.escape || {};
+    const e = S.esc || S.stage.escape || {};
     S.escapeLeft -= dt;
     S.meteorClock += dt;
-    if (S.escapeLeft > 1.2 && S.meteorClock >= (e.meteorEvery || 0.6)) { S.meteorClock = 0; spawnMeteor(); }
+    const p = Math.min(1, Math.max(0, 1 - S.escapeLeft / S.escapeTotal));
+    // el cielo se va cargando por fases
+    const phases = e.skyPhases || [];
+    while (S.skyPhase + 1 < phases.length && p >= phases[S.skyPhase + 1].at) {
+      S.skyPhase += 1;
+      const ph = phases[S.skyPhase];
+      if (S.skyPhase > 0) setSky(ph.top, ph.hor, false, 3.5);
+    }
+    updateBolide(p);
+    S.rumbleClock += dt;
+    if (S.rumbleClock >= 3 && p > 0.2) { S.rumbleClock = 0; sfx.rumble(); }
+    if (p > 0.45 && !cfg.reduceMotion) S.shake = Math.max(S.shake, 0.03 + 0.07 * p);
+    const every = ramp(e.meteorEvery, p) || 0.6;
+    if (S.escapeLeft > 1.2 && S.meteorClock >= every) { S.meteorClock = 0; spawnMeteor(); }
+    for (const v of S.volleys) if (!v.done && p >= v.at && S.escapeLeft > 1.2) {
+      v.done = true;
+      for (let k = 0; k < (e.volleySize || 3); k++) spawnMeteor();
+    }
     for (let i = S.meteors.length - 1; i >= 0; i--) {
       const m = S.meteors[i];
       m.t += dt;
@@ -622,11 +779,69 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       }
     }
     if (S.escapeLeft <= 0 && S.mode === 'play') {
-      S.score += 100;
       for (const m of S.meteors) world.remove(m.warn, m.rock);
       S.meteors = [];
+      if (S.bad) { badEnding(); return; }
+      S.score += 100;
       S.mode = 'evolving'; S.evolveT = 0; sfx.evolve(); music.duck(); ui.banner('¡Sobreviviste!', 1500);
     }
+  }
+
+  // ---------- evoluciones alternativas (árbol de habilidades; final malo) ----------
+  function buySkill(id) {
+    if (S.mode !== 'play' || S.phase !== 'forage') return false;
+    const n = prog.node(id);
+    if (!n) return false;
+    if (!prog.canAfford(id, S.stagePoints)) {
+      ui.banner(`Te faltan ${Math.ceil(n.cost - S.stagePoints - 1e-6)} puntos para ${n.name}`, 1200);
+      return false;
+    }
+    const bought = prog.buy(id, S.stagePoints, S.stageIndex);
+    if (!bought) return false;
+    S.stagePoints = Math.max(0, S.stagePoints - bought.cost);
+    if (bought.kind === 'evolution') {
+      S.alt = bought; S.altSwapped = false;
+      S.mode = 'evolving'; S.evolveT = 0;
+      sfx.evolve(); music.duck();
+      ui.banner(bought.banner || '¡Evolución!', 1800);
+    }
+    return true;
+  }
+  function swapPlayerBody(node) {
+    const from = node.body?.from || {};
+    const def = (stages[from.stage ?? 0]?.threats || []).find((q) => q.name === from.threat) || stages[from.stage ?? 0]?.model;
+    const old = S.player;
+    const pos = old.mesh.position.clone(); const rot = old.mesh.rotation.y;
+    world.remove(old.mesh);
+    const np = actor(def, node.body.scale, { isPlayer: true });
+    np.mesh.position.copy(pos); np.mesh.rotation.y = rot;
+    S.player = np;
+    S.stats = { speed: node.body.speed, runSpeed: node.body.runSpeed };
+    cam.setZoom(0.75 + node.body.scale * 0.45);
+    S.altSwapped = true;
+    sfx.roarBig?.();
+  }
+  function startExtinction(node) {
+    const base = stages.find((s) => s.escape)?.escape || {};
+    const e = { ...base, seconds: node.seconds || 14, label: node.label || base.label, music: 'escape' };
+    S.alt = null; S.rexNode = node;
+    S.mode = 'play'; S.invuln = 0;
+    beginEscape(e, { bad: true });
+    ui.showHud(true);
+    sfx.rumble();
+  }
+  function badEnding() {
+    const n = prog.node('tyrannosaurus') || {};
+    const end = (S.rexNode || n).ending || n.ending || {};
+    S.mode = 'card';
+    ui.showHud(false);
+    S.shake = 0.5; sfx.lavaBurst();
+    music.setDanger(false);
+    music.play('menu');
+    ui.showCard({
+      kicker: end.kicker || 'Final malo', title: end.title || '¡Extinción!',
+      text: end.text || 'El asteroide no hizo distinciones.', button: end.button || 'Reintentar', variant: 'dead', lock: 1500
+    }, () => { const i = S.stageIndex; loadStage(i); S.mode = 'play'; ui.showHud(true); });
   }
 
   function updateFx(dt) {
@@ -645,27 +860,35 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.t += dt;
     updateSky(dt);
     S.arena?.update?.(S.t, dt);
-    if (S.paused) { cam.update(S.player?.mesh.position || new THREE.Vector3(), dt, { heightAt: S.arena?.heightAt }); return; }
+    if (S.paused) { lines.update(dt, 0); cam.update(S.player?.mesh.position || new THREE.Vector3(), dt, { heightAt: S.arena?.heightAt }); return; }
     if (S.mode === 'title' || !S.player) return;
     if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { const f = S.waitFn; S.waitFn = null; f?.(); } }
+    if (S.mode !== 'play') { input.consumeJump?.(); S.fxSpeed = 0; }
     if (S.mode === 'play') {
       S.time += dt;
       S.invuln = Math.max(0, S.invuln - dt);
       movePlayer(dt);
+      pow.update(dt, S.phase === 'forage');
       if (S.phase === 'escape') updateEscape(dt);
     }
+    lines.update(dt, S.mode === 'play' ? S.fxSpeed * (ui.isReducedMotion?.() ? 0.4 : 1) : 0);
     if (S.mode === 'play' || S.mode === 'card' || S.mode === 'evolving') { updatePrey(dt); updateThreats(dt); }
     if (S.phase === 'escape') updateAsh(dt);
     if (S.mode === 'evolving') {
       S.evolveT += dt;
       const next = stages[S.stageIndex + 1];
-      const to = (next?.scale || S.player.scale * 1.4) * 1.25;
+      const alt = S.alt;
+      const to = alt ? alt.body.scale * 1.15 : (next?.scale || S.player.scale * 1.4) * 1.25;
       const k = Math.min(1, S.evolveT / EVOLVE_S);
+      if (alt && !S.altSwapped && k >= 0.5) swapPlayerBody(alt);
       const s = S.player.scale + (to - S.player.scale) * (k * k * (3 - 2 * k));
       S.player.mesh.scale.setScalar(s * (1 + 0.08 * Math.sin(S.evolveT * 30) * (1 - k)));
       S.player.mesh.rotation.y += dt * 9 * (1 - k * 0.6);
       S.player.mesh.visible = true;
-      if (S.evolveT >= EVOLVE_S + 0.25) { S.mode = 'card'; nextStage(); }
+      if (S.evolveT >= EVOLVE_S + 0.25) {
+        if (alt) { S.player.mesh.scale.setScalar(alt.body.scale); startExtinction(alt); }
+        else { S.mode = 'card'; nextStage(); }
+      }
     }
     if (S.mode === 'ending') {
       S.player.mesh.rotation.y += dt * 0.8;
@@ -700,12 +923,16 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     if (blob && getPreset().blobShadows) blob.update([S.player, ...S.prey, ...S.threats.filter((q) => !q.noShadow)], S.arena.heightAt || 0); else blob?.update([]);
     if (S.mode === 'play' || S.mode === 'evolving') {
       const esc = S.phase === 'escape';
+      const broke = S.stagePoints <= 0.001;
       ui.update({
-        label: esc ? `${S.stage.escape?.label || '¡Aguanta! '}${Math.max(0, Math.ceil(S.escapeLeft))} s` : `Presas ${S.stagePoints} / ${S.stage.evolveAt}`,
-        progress: esc ? 1 - S.escapeLeft / (S.stage.escape?.seconds || 1) : S.stagePoints / S.stage.evolveAt,
-        lives: S.lives, maxLives: S.maxLives, score: S.score, time: S.time, energy: S.energy,
-        timer: esc ? S.escapeLeft : false
+        label: esc ? `${(S.esc || S.stage.escape)?.label || '¡Aguanta! '}${Math.max(0, Math.ceil(S.escapeLeft))} s` : `Presas ${Math.floor(S.stagePoints + 1e-6)} / ${S.stage.evolveAt}`,
+        progress: esc ? 1 - S.escapeLeft / S.escapeTotal : S.stagePoints / S.stage.evolveAt,
+        lives: S.lives, maxLives: S.maxLives, score: S.score, time: S.time,
+        timer: esc ? S.escapeLeft : false,
+        impulse: { cd: S.impulseCD, total: MV.brokeCooldown, broke, bursting: S.bursting, pulse: S.cdPulse > 0 }
       });
+      const offer = (S.mode === 'play' && S.phase === 'forage') ? prog.offers(S.stageIndex)[0] : null;
+      ui.setOffer(offer ? { id: offer.id, label: offer.button || offer.name, cost: offer.cost, ready: prog.canAfford(offer.id, S.stagePoints), missing: Math.max(0, Math.ceil(offer.cost - S.stagePoints - 1e-6)) } : null);
       const pp = S.player.mesh.position;
       let best = null, bestD = Infinity;
       for (const t of S.threats) {
@@ -721,10 +948,12 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         const mirror = v.x < 0;
         ui.setThreat({ name: best.def.name, suffix: best.def.suffix || '', visible: true, rot: off ? rot : 0, mirror, stage: S.stageIndex + 1 });
       } else ui.setThreat({ visible: false });
-    } else ui.setThreat({ visible: false });
+    } else { ui.setThreat({ visible: false }); ui.setOffer(null); }
   }
 
   input.onConfirm(() => ui.close());
+  input.onHotkey?.('KeyT', () => { const o = S.mode === 'play' && S.phase === 'forage' ? prog.offers(S.stageIndex)[0] : null; if (o) buySkill(o.id); });
+  ui.bindOffer?.((id) => buySkill(id));
 
   const api = {
     state: S,
@@ -742,7 +971,13 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     sources() { sourcesCard(titleCard); },
     setDemo(v) { S.demo = !!v; },
     setPaused(v) { S.paused = !!v; music.setPaused(v); },
-    flap() { input.queueFlap?.(); },
+    flap() { input.queueJump?.(); },
+    jump() { input.queueJump?.(); },
+    moves: MV,
+    powerups: pow,
+    progression: prog,
+    buySkill,
+    speedLines: lines,
     /** Simula sin dibujar (pruebas de ritmo): avanza `seconds` a 30 Hz, cierra tarjetas y anota tiempos. */
     simulate(seconds, log = []) {
       for (let k = 0; k < seconds * 30; k++) {
