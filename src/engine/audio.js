@@ -1,10 +1,14 @@
 /**
  * Audio (música final de Antapex + SFX v1).
- *  - Música: Web Audio, source.loop = true sobre el buffer entero (sin
- *    loopStart/loopEnd). Ogg/Opus si canPlayType lo permite; si no, mp3
- *    (Safari antiguo). Bus a MUSIC_BUS_DB. Nunca más de 2 pistas a la vez.
- *  - Cambios de pista cuantizados al siguiente compás (130 BPM) con
- *    fundidos de potencia igual. Carga perezosa: menú + explore_a primero.
+ *  - Música: Web Audio, loop de cada cue en su largo diseñado (manifest
+ *    Antapex). Ogg/Opus si canPlayType lo permite; si no, mp3 (Safari
+ *    antiguo). Bus a MUSIC_BUS_DB. Nunca más de 2 pistas a la vez.
+ *  - Cambios entre variantes con BPM conocido (130, 4/4): se esperan al
+ *    siguiente compás (máx. ~2 s; si el compás fuera más largo, al
+ *    siguiente pulso) y la pista nueva arranca en la misma fase que la
+ *    actual (offset = fase mód. loop), con fundido de potencia igual. Si
+ *    no se conoce el BPM, se mantiene el comportamiento anterior. Carga
+ *    perezosa: menú + explore_a primero.
  *  - SFX: buffers Web Audio tras el desbloqueo; si falta el archivo, tono
  *    sintetizado. Desbloqueo en el primer gesto (iOS).
  * API: installAudioUnlock(), music.play(...), music.setStage/setPaused/
@@ -33,7 +37,15 @@ const DUCK_DB = -4;
 const DUCK_SEC = 1.5;
 
 const BPM = 130;
-const BAR = (60 / BPM) * 4; // 1.846153... s; el brief usa 1.846154
+const BEAT = 60 / BPM;          // 0.461538... s
+const BAR = BEAT * 4;           // 1.846153... s; el brief usa 1.846154
+const MAX_WAIT = 2;             // no esperar más que esto a un compás
+
+/** BPM y largo de loop diseñado (muestras @48 kHz, manifest Antapex). Fanfarria: 84 BPM, un solo, sin grilla. */
+const CUE_BPM = { menu: 130, explore_a: 130, explore_b: 130, chase: 130, boss: 130 };
+const LOOP_SAMPLES_48K = {
+  menu: 2835692, explore_a: 1417846, explore_b: 1417846, chase: 3544615, boss: 2835692
+};
 
 const CHASE_ON = 8.5;
 const CHASE_OFF = 13.5;
@@ -60,7 +72,7 @@ let chaseArm = 0;
 let bossArm = 0;
 let chaseOn = false;
 let bossOn = false;
-let voices = []; // { name, source, gain, startedAt }
+let voices = []; // { name, source, gain, startedAt, offset, buffer, until, passes }
 let xfadeUntil = 0;
 let scheduled = null; // { to, when, fade } — aún no suena; se cancela si cambia el deseo
 let pulsing = false;
@@ -158,20 +170,72 @@ function fadeDuration(from, to) {
   return BAR;
 }
 
-function quantizeStart(from, to, now, live) {
-  // menú <-> juego y fanfarria: arranque inmediato (tiempos de fundido ya fijos)
+function cueBpm(name) { return CUE_BPM[name] || 0; }
+
+function designedLoopSec(name) {
+  const n = LOOP_SAMPLES_48K[name];
+  return n ? n / 48000 : 0;
+}
+
+/** Largo de loop: el diseñado si el buffer está cerca (padding del decoder); si no, el buffer. */
+function loopSec(name, buf) {
+  const design = designedLoopSec(name);
+  const dur = buf?.duration || 0;
+  if (design && dur && Math.abs(dur - design) < 0.08) return Math.min(design, dur);
+  return dur;
+}
+
+function wrapOff(off, len) {
+  if (!len) return 0;
+  let x = off % len;
+  if (x < 0) x += len;
+  if (x >= len - 1e-6) x = 0;
+  return x;
+}
+
+/** Posición de reproducción en el loop (s), usando el largo diseñado cuando aplica. */
+function phaseAt(voice, t) {
+  const dur = loopSec(voice.name, voice.buffer);
+  if (!dur) return 0;
+  return wrapOff((voice.offset || 0) + Math.max(0, t - voice.startedAt), dur);
+}
+
+/**
+ * Cuándo arrancar el cambio. Con BPM conocido e igual en ambas pistas:
+ * siguiente compás (o pulso si el compás > MAX_WAIT). Si no, lo de antes.
+ */
+function nextSyncTime(from, to, now, live) {
   if (to === 'fanfare' || to == null) return now + 0.02;
   if (!live || from == null) return now + 0.02;
-  if ((from === 'menu' && isGameCue(to)) || (isGameCue(from) && to === 'menu')) return now + 0.02;
-  if (isExplore(from) && isExplore(to)) {
-    const dur = live.buffer.duration;
-    const elapsed = Math.max(0, now - live.startedAt);
-    const rem = dur - (elapsed % dur);
-    return now + (rem < 0.02 ? rem + dur : rem);
+  const bpmFrom = cueBpm(from);
+  const bpmTo = cueBpm(to);
+  if (!bpmFrom || !bpmTo || bpmFrom !== bpmTo) {
+    // Sin grilla compartida: se mantiene el comportamiento anterior
+    if ((from === 'menu' && isGameCue(to)) || (isGameCue(from) && to === 'menu')) return now + 0.02;
+    if (isExplore(from) && isExplore(to)) {
+      const dur = live.buffer.duration;
+      const elapsed = Math.max(0, now - (live.startedAt || now));
+      const rem = dur - (elapsed % dur);
+      return now + (rem < 0.02 ? rem + dur : rem);
+    }
+    const elapsed = Math.max(0, now - (live.startedAt || now));
+    const rem = BAR - (elapsed % BAR);
+    return now + (rem < 0.02 ? rem + BAR : rem);
   }
-  const elapsed = Math.max(0, now - live.startedAt);
-  const rem = BAR - (elapsed % BAR);
-  return now + (rem < 0.02 ? rem + BAR : rem);
+  const beat = 60 / bpmFrom;
+  const bar = beat * 4;
+  const unit = bar <= MAX_WAIT ? bar : beat;
+  const into = phaseAt(live, now) % unit;
+  if (into < 0.02 || unit - into < 0.02) return now + 0.02;
+  return now + (unit - into);
+}
+
+/** Offset de arranque de la pista nueva: misma fase que la que suena, mód. su loop. */
+function phaseOffset(live, when, toName, toBuf) {
+  if (!live || !cueBpm(live.name) || !cueBpm(toName) || cueBpm(live.name) !== cueBpm(toName)) return 0;
+  const len = loopSec(toName, toBuf);
+  if (!len) return 0;
+  return wrapOff(phaseAt(live, when), len);
 }
 
 function exploreCue() {
@@ -208,12 +272,23 @@ function pruneVoices(now) {
   });
 }
 
-function startVoice(name, when, fadeInDur, buf) {
+function startVoice(name, when, fadeInDur, buf, offset = 0) {
   const src = ctx.createBufferSource();
   src.buffer = buf;
-  src.loop = name !== 'fanfare';
+  const loopLen = loopSec(name, buf);
+  if (name !== 'fanfare') {
+    src.loop = true;
+    const design = designedLoopSec(name);
+    if (design && buf.duration >= design - 0.0005 && Math.abs(buf.duration - design) < 0.08) {
+      src.loopStart = 0;
+      src.loopEnd = Math.min(design, buf.duration);
+    }
+  }
   const g = ctx.createGain();
   const t0 = Math.max(when, ctx.currentTime);
+  let off = offset || 0;
+  if (t0 > when) off += (t0 - when);
+  off = wrapOff(off, loopLen || buf.duration);
   if (fadeInDur > 0.01) {
     g.gain.setValueAtTime(0, t0);
     try { g.gain.setValueCurveAtTime(eqCurve(true), t0, fadeInDur); }
@@ -222,8 +297,9 @@ function startVoice(name, when, fadeInDur, buf) {
     g.gain.setValueAtTime(1, t0);
   }
   src.connect(g); g.connect(musicBus);
-  src.start(t0);
-  const v = { name, source: src, gain: g, startedAt: t0, buffer: buf, until: 0, passes: 0 };
+  try { src.start(t0, off); }
+  catch { src.start(t0); off = 0; }
+  const v = { name, source: src, gain: g, startedAt: t0, offset: off, buffer: buf, until: 0, passes: 0 };
   if (name === 'fanfare') v.until = t0 + buf.duration;
   voices.push(v);
   return v;
@@ -262,9 +338,10 @@ function commitTransition(live, want, when, fade) {
   }
   const buf = musBuffers.get(want);
   if (!buf) return;
-  if (live) fadeOutVoice(live, when, fade);
-  startVoice(want, when, fade, buf);
-  xfadeUntil = when + fade;
+  const t0 = Math.max(when, ctx.currentTime);
+  if (live) fadeOutVoice(live, t0, fade);
+  startVoice(want, t0, fade, buf, phaseOffset(live, t0, want, buf));
+  xfadeUntil = t0 + fade;
 }
 
 function pump() {
@@ -274,8 +351,9 @@ function pump() {
   const live = soundingVoice(now);
   const from = live ? live.name : null;
   if (isExplore(from) && uiMode === 'play' && !danger && !chaseOn && !bossOn) {
-    const elapsed = Math.max(0, now - live.startedAt);
-    const loops = Math.floor((elapsed + 0.02) / live.buffer.duration);
+    const len = loopSec(from, live.buffer);
+    const pos = (live.offset || 0) + Math.max(0, now - live.startedAt);
+    const loops = Math.floor((pos + 0.02) / len);
     if (loops > (live.passes || 0)) {
       live.passes = loops;
       explorePass += 1;
@@ -305,7 +383,7 @@ function pump() {
   const fade = fadeDuration(from, want);
   const when = want === 'fanfare'
     ? now + 0.02
-    : quantizeStart(from, want, now, live);
+    : nextSyncTime(from, want, now, live);
   if (when > now + 0.08 && want !== 'fanfare' && want != null) {
     scheduled = { to: want, when, fade };
     return;
@@ -421,18 +499,26 @@ export const music = {
   current: () => { const v = ctx ? soundingVoice(ctx.currentTime) : null; return v ? v.name : desiredCue(); },
   desired: () => desiredCue(),
   /** Para pruebas: voces vivas y formato. */
-  debug: () => ({
-    format: pickExt(),
-    unlocked,
-    muted,
-    uiMode,
-    desired: desiredCue(),
-    voices: voices.filter((v) => !(v.until && v.until <= (ctx?.currentTime || 0) + 0.02)).map((v) => v.name),
-    n: voices.filter((v) => !(v.until && v.until <= (ctx?.currentTime || 0) + 0.02)).length,
-    scheduled: scheduled ? { to: scheduled.to, in: Math.max(0, scheduled.when - (ctx?.currentTime || 0)) } : null,
-    loaded: [...musBuffers.keys()],
-    bus: MUSIC_BUS_DB
-  })
+  debug: () => {
+    const t = ctx?.currentTime || 0;
+    const live = ctx ? soundingVoice(t) : null;
+    const active = voices.filter((v) => !(v.until && v.until <= t + 0.02));
+    return {
+      format: pickExt(),
+      unlocked,
+      muted,
+      uiMode,
+      desired: desiredCue(),
+      voices: active.map((v) => v.name),
+      n: active.length,
+      scheduled: scheduled ? { to: scheduled.to, in: Math.max(0, scheduled.when - t) } : null,
+      loaded: [...musBuffers.keys()],
+      bus: MUSIC_BUS_DB,
+      bpm: live ? cueBpm(live.name) : 0,
+      offset: live ? (live.offset || 0) : 0,
+      phase: live ? phaseAt(live, t) : 0
+    };
+  }
 };
 
 const muteListeners = new Set();
@@ -500,4 +586,10 @@ export const sfx = {
   rumble() { playSfx('volcano_rumble', { minGap: 2500 }); },
   cluck() { playSfx('chicken_cluck'); },
   fanfare() { music.play('fanfare'); }
+};
+
+/** Helpers de alineación (pruebas en tools/test-music-align.mjs). */
+export const _align = {
+  BPM, BEAT, BAR, MAX_WAIT, cueBpm, designedLoopSec, loopSec, wrapOff,
+  phaseAt, nextSyncTime, phaseOffset, fadeDuration
 };
