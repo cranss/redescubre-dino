@@ -140,7 +140,9 @@
         "shape": "dino",
         "color": "#8f9a4e",
         "fit": 2.1,
-        "glb": "models/eodromaeus.glb"
+        "glb": "models/eodromaeus.glb",
+        "walkGait": 0.18,
+        "runGait": 0.41
       },
       "scale": 0.55,
       "speed": 3.4,
@@ -246,7 +248,9 @@
         "wings": true,
         "fit": 1.4,
         "glb": "models/archaeopteryx.glb",
-        "yaw": 180
+        "yaw": 180,
+        "walkGait": 0.24,
+        "runGait": 0.40
       },
       "scale": 0.8,
       "speed": 3.8,
@@ -370,8 +374,8 @@
         "fit": 1.4,
         "glb": "models/asteriornis.glb",
         "yaw": 180,
-        "walkGait": 0.24,
-        "runGait": 0.44
+        "walkGait": 0.37,
+        "runGait": 0.56
       },
       "scale": 0.6,
       "speed": 4,
@@ -501,8 +505,8 @@
         "fit": 1.5,
         "glb": "models/red_junglefowl.glb",
         "yaw": 180,
-        "walkGait": 0.21,
-        "runGait": 0.44
+        "walkGait": 0.28,
+        "runGait": 0.41
       },
       "scale": 0.65,
       "speed": 4.2,
