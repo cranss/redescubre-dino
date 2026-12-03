@@ -246,7 +246,7 @@
         "wings": true,
         "fit": 1.4,
         "glb": "models/archaeopteryx.glb",
-        "yaw": 270
+        "yaw": 180
       },
       "scale": 0.8,
       "speed": 3.8,
