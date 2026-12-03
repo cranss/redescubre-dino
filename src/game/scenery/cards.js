@@ -7,8 +7,8 @@
  * o { geo, height, radius } (plantas bajas).
  */
 import * as THREE from 'three';
-import { GeoBuilder, col, M } from './geo.js?v=dep1203b';
-import { ATLAS } from './atlasData.js?v=dep1203b';
+import { GeoBuilder, col, M } from './geo.js?v=dep1203c';
+import { ATLAS } from './atlasData.js?v=dep1203c';
 
 const X = new THREE.Vector3(1, 0, 0); const Y = new THREE.Vector3(0, 1, 0);
 const _m = new THREE.Matrix4(); const _q = new THREE.Quaternion(); const _e = new THREE.Euler();
