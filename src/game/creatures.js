@@ -321,10 +321,27 @@ function updateMixer(c, dt, speed01) {
   blend('walk', walk);
   blend('run', run);
 
-  // timeScale acorde a la velocidad en el suelo, para que no patinen los pies
+  // timeScale = velocidad real / lo que cubre el clip a timeScale 1, para que
+  // el paso coincida con el desplazamiento. El tope 4.5 evita un ciclo borroso.
   const ground = s * runSpeed;
-  if (A.walk) A.walk.timeScale = Math.max(0.55, Math.min(2.2, (ground > 0.05 ? ground : walkSpeed) / walkSpeed));
-  if (A.run) A.run.timeScale = Math.max(0.55, Math.min(2.2, (ground > 0.05 ? ground : runSpeed) / runSpeed));
+  const gait = (kind, fallbackFrac) => {
+    const m = c.model || {};
+    const over = kind === 'run' ? m.runGait : m.walkGait;
+    if (over > 0) return over;
+    const act = A[kind];
+    const dur = act?.getClip()?.duration || (kind === 'run' ? 0.6 : 1);
+    const fit = m.fit || c.fitInfo?.fit || 1.5;
+    const sc = c.root?.scale?.x || 1;
+    const frac = m.strideFrac ?? fallbackFrac;
+    return Math.max(0.2, (frac * fit * sc) / Math.max(0.2, dur));
+  };
+  if (!c._gait) c._gait = { walk: gait('walk', 0.4), run: gait('run', 0.55) };
+  const ts = (kind) => {
+    const base = c._gait[kind] || (kind === 'run' ? runSpeed : walkSpeed);
+    return Math.max(0.7, Math.min(4.5, (ground > 0.08 ? ground : base) / base));
+  };
+  if (A.walk) A.walk.timeScale = ts('walk');
+  if (A.run) A.run.timeScale = ts('run');
   if (A.idle) A.idle.timeScale = 1;
   c.mixer.update(dt);
 }

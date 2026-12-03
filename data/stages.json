@@ -146,7 +146,7 @@
       "speed": 3.4,
       "runSpeed": 6,
       "lives": 3,
-      "evolveAt": 5,
+      "evolveAt": 6,
       "arena": {
         "theme": "ischigualasto",
         "radius": 30,
@@ -252,7 +252,7 @@
       "speed": 3.8,
       "runSpeed": 6.6,
       "lives": 3,
-      "evolveAt": 6,
+      "evolveAt": 8,
       "fly": true,
       "arena": {
         "theme": "archipelago",
@@ -375,7 +375,7 @@
       "speed": 4,
       "runSpeed": 6.8,
       "lives": 3,
-      "evolveAt": 4,
+      "evolveAt": 5,
       "fly": true,
       "arena": {
         "theme": "coast",
@@ -504,7 +504,7 @@
       "speed": 4.2,
       "runSpeed": 7,
       "lives": 3,
-      "evolveAt": 5,
+      "evolveAt": 6,
       "fly": true,
       "arena": {
         "theme": "bamboo",

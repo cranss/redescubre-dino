@@ -99,7 +99,11 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   // ---------- creación ----------
   function actor(model, scale, extra = {}) {
-    const c = createCreature(model, scale, { shadows: !!getPreset().shadows });
+    const c = createCreature(model, scale, {
+      shadows: !!getPreset().shadows,
+      walkSpeed: extra.walkSpeed ?? model.walkSpeed ?? S.stats?.speed,
+      runSpeed: extra.runSpeed ?? model.runSpeed ?? S.stats?.runSpeed
+    });
     world.add(c.root);
     return { ...extra, c, mesh: c.root, scale, radius: BODY_R * scale, vel: new THREE.Vector3(), target: new THREE.Vector3(), phase: rand() * 6, dead: false, respawn: 0, yaw: 0 };
   }
@@ -308,7 +312,12 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.volleys = (e.volleys || []).map((at) => ({ at, done: false }));
     S.skyPhase = -1; S.rumbleClock = 0;
     for (const a of S.prey) { a.dead = true; a.mesh.visible = false; a.respawn = 1e9; }
-    if (bad) for (const a of S.threats) { a.dead = true; a.mesh.visible = false; if (a.mk) { dropMark(a.mk); a.mk = null; } }
+    for (const a of S.threats) {
+      if (bad || isAerialThreat(a)) {
+        a.dead = true; a.mesh.visible = false;
+        if (a.mk) { dropMark(a.mk); a.mk = null; }
+      }
+    }
     setSky(e.skyTop || '#6a2c1e', e.skyHorizon || '#e98a46', false, 3);
     S.skyPhase = 0;
     S.arena.addVolcano?.({ prominent: !asteroid });
@@ -486,8 +495,35 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   // ---------- meteoritos (fase de escape) ----------
   const warnGeo = new THREE.RingGeometry(0.75, 1, 28).rotateX(-Math.PI / 2);
+  const markFillGeo = new THREE.CircleGeometry(0.72, 24).rotateX(-Math.PI / 2);
+  const markBarGeo = new THREE.PlaneGeometry(0.14, 1.7).rotateX(-Math.PI / 2);
   const rockGeo = new THREE.IcosahedronGeometry(0.6, 0);
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x3a2a24, emissive: 0xff5a1a, emissiveIntensity: 0.9, roughness: 1, flatShading: true });
+  const isAerialThreat = (a) => {
+    const b = a.def?.behavior || '';
+    const key = `${a.def?.id || ''} ${a.def?.shape || ''} ${a.def?.name || ''}`.toLowerCase();
+    return b === 'swoop' || /eagle|pterosaur|azhdarch|águila|aguila/.test(key);
+  };
+  const isAnimalPrey = (def) => {
+    const key = `${def?.id || ''} ${def?.shape || ''} ${def?.name || ''}`.toLowerCase();
+    if (/seed|plant|egg|fruta|huevo|planta|pasto/.test(key)) return false;
+    return true;
+  };
+  function makeImpactMark(pos, r) {
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2a14, transparent: true, opacity: 0.95, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: THREE.DoubleSide });
+    const fillMat = new THREE.MeshBasicMaterial({ color: 0xff3318, transparent: true, opacity: 0.38, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: THREE.DoubleSide });
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(markFillGeo, fillMat), new THREE.Mesh(warnGeo, ringMat));
+    const bar = new THREE.Mesh(markBarGeo, ringMat);
+    const bar2 = bar.clone(); bar2.rotation.z = Math.PI / 2;
+    g.add(bar, bar2);
+    g.position.copy(pos).setY(groundY(pos.x, pos.z) + 0.12);
+    g.scale.setScalar(r * 0.22);
+    g.renderOrder = 2;
+    g.userData.ringMat = ringMat;
+    g.userData.fillMat = fillMat;
+    return g;
+  }
   function spawnMeteor() {
     const e = S.stage.escape || {};
     const p = S.player.mesh.position;
@@ -496,8 +532,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     pos.z = Math.max(pos.z, minZ() + 1.5);
     const pr = 1 - Math.max(0, S.escapeLeft) / S.escapeTotal;
     const r = ramp(e.meteorRadius, pr) || 1.5;
-    const warn = new THREE.Mesh(warnGeo, new THREE.MeshBasicMaterial({ color: 0xff3b1f, transparent: true, opacity: 0.8, depthWrite: false }));
-    warn.scale.setScalar(r); warn.position.copy(pos).setY(0.07);
+    const warn = makeImpactMark(pos, r);
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.castShadow = !!getPreset().shadows; rock.scale.setScalar(r * 0.8);
     world.add(warn, rock);
@@ -671,7 +706,9 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         a.dead = true; a.mesh.visible = false; a.respawn = 1.8;
         const pts = (a.def.points || 1) * 10;
         S.stagePoints += a.def.points || 1; S.score += pts;
-        sfx.eat(); sfx.nom(); S.eats += 1;
+        sfx.eat();
+        if (isAnimalPrey(a.def)) sfx.nom();
+        S.eats += 1;
         playCreatureAction(S.player.c, 'eat');
         if (ui.floatPoints) {
           const v = a.mesh.position.clone().project(camera);
@@ -690,7 +727,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const cross = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 1.7).rotateX(-Math.PI / 2), m.material);
     const cross2 = cross.clone(); cross2.rotation.y = Math.PI / 2;
     m.add(cross, cross2);
-    m.scale.setScalar(r); m.position.copy(pos).setY(0.08);
+    m.scale.setScalar(r); m.position.copy(pos).setY(groundY(pos.x, pos.z) + 0.12);
     world.add(m);
     const mk = { pos: pos.clone(), r, mesh: m };
     S.marks.push(mk);
@@ -702,6 +739,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   function updateThreats(dt) {
     const pp = S.player.mesh.position;
     for (const a of S.threats) {
+      if (a.dead || a.mesh.visible === false) continue;
       const beh = a.def.behavior || 'chase';
       const d = a.mesh.position.distanceTo(pp);
       a.stT -= dt;
@@ -815,18 +853,26 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       m.t += dt;
       const k = Math.min(1, m.t / m.warnT);
       m.rock.position.set(m.pos.x + (1 - k) * 6, (1 - k) * 22, m.pos.z - (1 - k) * 10);
-      m.warn.material.opacity = 0.35 + 0.5 * Math.abs(Math.sin(m.t * 10));
+      const pulse = 0.5 + 0.5 * Math.abs(Math.sin(m.t * 9));
+      m.warn.scale.setScalar(m.r * (0.22 + 0.78 * k) * (1 + 0.06 * Math.sin(m.t * 10)));
+      if (m.warn.userData.ringMat) m.warn.userData.ringMat.opacity = 0.55 + 0.4 * pulse;
+      if (m.warn.userData.fillMat) m.warn.userData.fillMat.opacity = 0.22 + 0.28 * k + 0.1 * pulse;
       if (k >= 1) {
         if (S.mode === 'play' && S.player.mesh.position.distanceTo(m.pos) < m.r + S.player.radius * 0.6) hurt(m.pos);
         S.shake = Math.max(S.shake, 0.15);
         sfx.lavaBurst();
         world.remove(m.warn, m.rock);
-        m.warn.material.dispose();
+        m.warn.userData.ringMat?.dispose();
+        m.warn.userData.fillMat?.dispose();
         S.meteors.splice(i, 1);
       }
     }
     if (S.escapeLeft <= 0 && S.mode === 'play') {
-      for (const m of S.meteors) world.remove(m.warn, m.rock);
+      for (const m of S.meteors) {
+        world.remove(m.warn, m.rock);
+        m.warn.userData.ringMat?.dispose();
+        m.warn.userData.fillMat?.dispose();
+      }
       S.meteors = [];
       if (S.bad) { badEnding(); return; }
       S.score += 100;
