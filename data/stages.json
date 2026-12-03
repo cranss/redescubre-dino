@@ -500,7 +500,9 @@
         "junglefowl": true,
         "fit": 1.5,
         "glb": "models/red_junglefowl.glb",
-        "yaw": 90
+        "yaw": 180,
+        "walkGait": 0.21,
+        "runGait": 0.44
       },
       "scale": 0.65,
       "speed": 4.2,
