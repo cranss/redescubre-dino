@@ -246,7 +246,7 @@ function setupMixer(c, root, animations) {
   for (const clip of animations) {
     const act = mixer.clipAction(clip);
     const key = clipKey(clip.name);
-    if (key === 'eat') {
+    if (key === 'eat' || key === 'flap') {
       act.setLoop(THREE.LoopOnce, 1);
       act.clampWhenFinished = true;
       act.enabled = true;
@@ -262,6 +262,10 @@ function setupMixer(c, root, animations) {
     if (e.action === actions.eat) {
       e.action.fadeOut(0.12);
       c.eatT = 0;
+    }
+    if (e.action === actions.flap) {
+      e.action.fadeOut(0.12);
+      c.flapAnimT = 0;
     }
   });
   c.mixer = mixer;
@@ -279,7 +283,8 @@ export function playCreatureAction(c, name) {
   act.setEffectiveWeight(1);
   act.fadeIn(0.08);
   act.play();
-  c.eatT = act.getClip().duration;
+  if (key === 'flap') c.flapAnimT = act.getClip().duration;
+  else c.eatT = act.getClip().duration;
   return true;
 }
 
@@ -308,6 +313,12 @@ function updateMixer(c, dt, speed01) {
     const loc = Math.max(0, 1 - A.eat.getEffectiveWeight());
     idle *= loc; walk *= loc; run *= loc;
     if (c.eatT <= 0) A.eat.fadeOut(0.12);
+  }
+  if ((c.flapAnimT || 0) > 0 && A.flap) {
+    c.flapAnimT = Math.max(0, c.flapAnimT - dt);
+    const loc = Math.max(0, 1 - A.flap.getEffectiveWeight());
+    idle *= loc; walk *= loc; run *= loc;
+    if (c.flapAnimT <= 0) A.flap.fadeOut(0.12);
   }
 
   const blend = (name, w) => {

@@ -630,6 +630,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       else ok = false;
       if (ok) {
         S.airborne = true; S.flapVy = jd.vy; S.flapBoost = jd.boost; S.flapT = 0.62; S.flapCD = jd.cd;
+        if (S.stage.fly) playCreatureAction(S.player.c, 'flap');
         S.invuln = Math.max(S.invuln, jd.invuln);
         sfx.step(1.4);
       } else S.cdPulse = 0.35;

@@ -369,7 +369,9 @@
         "color": "#c9b99a",
         "fit": 1.4,
         "glb": "models/asteriornis.glb",
-        "yaw": 270
+        "yaw": 180,
+        "walkGait": 0.24,
+        "runGait": 0.44
       },
       "scale": 0.6,
       "speed": 4,
