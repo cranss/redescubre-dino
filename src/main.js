@@ -10,15 +10,16 @@
  *   ?tod=0..24          hora del día en la etapa 1 (reloj quieto; &cycle=1 para que avance). Sin ?tod: ciclo lento desde las 9
  */
 import * as THREE from 'three';
-import { resolveQuality, presetFor, saveQuality } from './engine/quality.js?v=dep1202d';
-import { createRenderer, addLights, createSky } from './engine/renderer.js?v=dep1202d';
-import { createFollowCamera, bindOrbit } from './engine/camera.js?v=dep1202d';
-import { createInput } from './engine/input.js?v=dep1202d';
-import { bindKitControls } from './engine/touch.js?v=dep1202d';
-import { createBlobShadows } from './engine/blobShadows.js?v=dep1202d';
-import { installAudioUnlock, setMuted, music } from './engine/audio.js?v=dep1202d';
-import { createUI } from './game/ui.js?v=dep1202d';
-import { createGame } from './game/game.js?v=dep1202d';
+import { resolveQuality, presetFor, saveQuality } from './engine/quality.js?v=dep1202e';
+import { createRenderer, addLights, createSky } from './engine/renderer.js?v=dep1202e';
+import { createFollowCamera, bindOrbit } from './engine/camera.js?v=dep1202e';
+import { createInput } from './engine/input.js?v=dep1202e';
+import { bindKitControls } from './engine/touch.js?v=dep1202e';
+import { createBlobShadows } from './engine/blobShadows.js?v=dep1202e';
+import { installAudioUnlock, setMuted, music, prefetchAudio } from './engine/audio.js?v=dep1202e';
+import { setBootProgress, hideBoot } from './engine/preload.js?v=dep1202e';
+import { createUI } from './game/ui.js?v=dep1202e';
+import { createGame } from './game/game.js?v=dep1202e';
 
 const params = new URLSearchParams(location.search);
 const app = document.getElementById('app');
@@ -27,6 +28,8 @@ if (dev) document.documentElement.classList.add('dev-' + dev);
 
 
 async function boot() {
+  // 1) pre-carga del sitio: la música y los SFX se bajan antes que nada (tope 25 s por si la red es lenta)
+  await Promise.race([prefetchAudio((d, t) => setBootProgress(d, t, d < t ? 'Cargando la música…' : '¡Listo!')), new Promise((r) => setTimeout(r, 25000))]);
   const q = resolveQuality();
   let level = q.level;
   let preset = presetFor(level);
@@ -117,10 +120,12 @@ async function boot() {
 
   if (params.get('cards') === 'auto') setInterval(() => { if (ui.cardOpen()) ui.close(); }, 4000);
   document.body.classList.add('is-ready');
+  hideBoot();
   requestAnimationFrame(frame);
 }
 
 boot().catch((err) => {
   console.error(err);
+  hideBoot();
   app.innerHTML = `<div class="fatal">No se pudo iniciar el juego (${String(err?.message || err)}). Prueba con otro navegador.</div>`;
 });

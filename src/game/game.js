@@ -8,13 +8,15 @@
  * Ganchos: window.__dino (pruebas / video).
  */
 import * as THREE from 'three';
-import { buildArena } from './arena.js?v=dep1202d';
-import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1202d';
-import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=dep1202d';
-import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1202d';
-import { createSpeedLines } from '../engine/speedLines.js?v=dep1202d';
-import { createProgression } from './progression.js?v=dep1202d';
-import { createPowerups } from './powerups.js?v=dep1202d';
+import { buildArena } from './arena.js?v=dep1202e';
+import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1202e';
+import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=dep1202e';
+import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1202e';
+import { gamePreload } from '../engine/preload.js?v=dep1202e';
+import { createBoundary } from './boundary.js?v=dep1202e';
+import { createSpeedLines } from '../engine/speedLines.js?v=dep1202e';
+import { createProgression } from './progression.js?v=dep1202e';
+import { createPowerups } from './powerups.js?v=dep1202e';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
@@ -53,13 +55,12 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   };
   const world = new THREE.Group();
   scene.add(world);
-  if (!camera.parent) scene.add(camera); // las líneas de velocidad cuelgan de la cámara
   /** Movimiento: costos en puntos, salto, giro (data.settings.moves; ver stages.json). */
   const MV = Object.assign({ jumpCost: 0.25, runDrain: 0.4, brokeCooldown: 3, brokeRunBurst: 0.8, holdMs: 170, turnRate: 11,
     hop: { vy: 5.4, boost: 2.4, invuln: 0.3, cd: 0.5 }, flap: { vy: 6.4, boost: 8.2, invuln: 0.42, cd: 0.72 } }, cfg.moves || {});
   input.setHoldMs?.(MV.holdMs);
   input.setGate?.(() => S.mode === 'play' && !S.paused && !ui.cardOpen());
-  const lines = createSpeedLines(camera, { count: getPreset().name === 'low' ? 14 : 22 });
+  const lines = createSpeedLines(scene, camera, { count: getPreset().name === 'low' ? 14 : 22 });
   const prog = createProgression(data.progression || {});
   const pow = createPowerups({
     data: data.progression || {}, world, rand,
@@ -139,6 +140,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     for (const a of S.prey || []) disposeCreature(a.c);
     for (const a of S.threats || []) disposeCreature(a.c);
     for (const o of [...world.children]) world.remove(o);
+    S.boundary?.dispose(); S.boundary = null;
     S.arena?.dispose?.();
     S.prey = []; S.threats = []; S.meteors = []; S.marks = []; S.fx = []; S.ash = null; S.bolide = null;
     pow.clear();
@@ -166,6 +168,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.stats = { speed: st.speed, runSpeed: st.runSpeed };
     S.arena = buildArena(st, getPreset(), rand, { scene, camera, lights, sky, getPreset, getPlayerPos: () => S.player?.mesh.position || null });
     world.add(S.arena.group);
+    S.boundary = createBoundary(world, S.arena.radius, S.arena.minZ);
     cam.setRig(S.arena.cameraRig || null);
     setSky(st.arena?.skyTop || '#6fb4e8', st.arena?.skyHorizon || '#f4dcb4');
     S.player = actor(st.model, st.scale, { isPlayer: true });
@@ -181,14 +184,14 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       if (p.behavior === 'lurker') {
         a.mesh.position.set(0, -1.4, (S.arena.waterEdge ?? -8) - 3.2); a.noShadow = true;
       } else if (p.behavior === 'swoop') {
-        a.mesh.position.set(8, 7, -6); a.state = 'circle'; a.stT = 2.5; a.noShadow = false; a.yShadow = true;
+        a.mesh.position.set(8, 7, -6); a.state = 'circle'; a.stT = 2.5 + k * 1.6; a.phase += k * 3.1; a.noShadow = false; a.yShadow = true;
       } else { randomSpot(a.mesh.position, 12); a.target.copy(a.mesh.position); }
       S.threats.push(a);
     }
     snapToGround();
     S.stagePoints = 0;
     S.maxLives = S.lives = st.lives || 3;
-    S.invuln = 0; S.knock.set(0, 0, 0);
+    S.invuln = 0; S.blinkT = 0; S.knock.set(0, 0, 0);
     S.impulseCD = 0; S.bursting = false; S.burst = 0; S.fxSpeed = 0; S.brokeWarned = false;
     S.airborne = false; S.flapVy = 0; S.flapBoost = 0; S.flapCD = 0; S.flapT = 0;
     S.escapeLeft = 0; S.meteorClock = 0; S.eats = 0;
@@ -243,7 +246,23 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   function howtoThenStart() {
     S.mode = 'card';
-    ui.showHowto(() => { S.time = 0; S.score = 0; openStage(0); });
+    ui.showHowto(() => { S.time = 0; S.score = 0; gamePreload(gameAssetUrls()).then(() => openStage(0)); });
+  }
+
+  /** Todo lo pesado de las 4 etapas (modelos, texturas, fondos, video del final) para que la partida no se trabe. */
+  function gameAssetUrls() {
+    const low = getPreset().name === 'low';
+    const urls = [];
+    const portrait = innerHeight > innerWidth;
+    for (const st of stages) {
+      for (const m of [st.model, ...(st.threats || []), ...(st.prey || [])]) if (m?.glb) urls.push(m.glb);
+      if (st.ui?.bg) urls.push(`ui/bg/${st.ui.bg}-${portrait ? '1170x2532' : '1920x1080'}.webp`);
+      if (st.cameo?.illustration) urls.push(st.cameo.illustration);
+    }
+    urls.push(...['aerial_grass_rock', 'brown_mud_dry', 'coast_sand_01', 'mossy_rock', 'rock_boulder_dry'].map((n) => `textures/cc0/${n}.jpg`));
+    urls.push(`textures/foliage/atlas-${low ? 1024 : 2048}.webp`);
+    if (!low) urls.push('ui/video/dinastia-final-gallina-v1.mp4');
+    return urls;
   }
 
   function titleCard() {
@@ -368,7 +387,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     if (S.bad) { S.shake = Math.max(S.shake, 0.3); sfx.lavaBurst(); return; } // un dinosaurio gigante no se inmuta (el final ya está escrito)
     S.lives -= 1;
     S.stagePoints = Math.max(0, S.stagePoints - 1);
-    S.invuln = 1.6;
+    S.invuln = 1.6; S.blinkT = 1.6; // el parpadeo es SOLO por daño (el salto da invulnerabilidad pero sin parpadeo)
     S.shake = 0.35;
     if (from) S.knock.subVectors(S.player.mesh.position, from).setY(0).normalize().multiplyScalar(9);
     sfx.hurt();
@@ -612,7 +631,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     if (moving && M.speedMul > 1.05) fx = Math.max(fx, 0.6);
     S.fxSpeed = fx;
     animateCreature(pl.c, S.t, Math.hypot(pl.vel.x, pl.vel.z) / (S.stats.runSpeed || 6), 0, turn, dt);
-    pl.mesh.visible = S.invuln <= 0 || Math.floor(S.invuln * 12) % 2 === 0;
+    pl.mesh.visible = S.blinkT <= 0 || Math.floor(S.blinkT * 12) % 2 === 0;
   }
 
   function wander(a) {
@@ -652,7 +671,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         a.dead = true; a.mesh.visible = false; a.respawn = 1.8;
         const pts = (a.def.points || 1) * 10;
         S.stagePoints += a.def.points || 1; S.score += pts;
-        sfx.eat(); S.eats += 1;
+        sfx.eat(); sfx.nom(); S.eats += 1;
         playCreatureAction(S.player.c, 'eat');
         if (ui.floatPoints) {
           const v = a.mesh.position.clone().project(camera);
@@ -724,7 +743,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
           a.mesh.position.z += (tz - a.mesh.position.z) * Math.min(1, 2.5 * dt);
           a.mesh.position.y += (alt - a.mesh.position.y) * Math.min(1, 3 * dt);
           face(a, tmp.set(-Math.sin(ang), 0, Math.cos(ang)), dt);
-          if (a.stT <= 0 && S.mode === 'play') { a.state = 'mark'; a.stT = 1.2; a.markPos = pp.clone().setY(0); a.mk = addMark(a.markPos, 1.5, 0xff4b2b); roar(a); }
+          if (a.stT <= 0 && S.mode === 'play') { a.state = 'mark'; a.stT = a.def.markT || 1.2; a.markPos = pp.clone().setY(0); a.mk = addMark(a.markPos, 1.5, 0xff4b2b); roar(a); }
         } else if (a.state === 'mark') {
           if (a.stT > 0.5) a.markPos.lerp(tmp.copy(pp).setY(0), Math.min(1, 5 * dt));
           a.mk.pos.copy(a.markPos); a.mk.mesh.position.set(a.markPos.x, 0.08, a.markPos.z);
@@ -742,7 +761,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
           }
         } else if (a.state === 'climb') {
           a.mesh.position.y += (alt - a.mesh.position.y) * Math.min(1, 3 * dt);
-          if (a.stT <= 0) { a.state = 'circle'; a.stT = 2.4; }
+          if (a.stT <= 0) { a.state = 'circle'; a.stT = a.def.circleT || 2.4; }
         }
         animateCreature(a.c, S.t, 0.6, a.phase, 0, dt);
         continue;
@@ -854,7 +873,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const base = stages.find((s) => s.escape)?.escape || {};
     const e = { ...base, seconds: node.seconds || 14, label: node.label || base.label, music: 'escape' };
     S.alt = null; S.rexNode = node;
-    S.mode = 'play'; S.invuln = 0;
+    S.mode = 'play'; S.invuln = 0; S.blinkT = 0;
     beginEscape(e, { bad: true });
     ui.showHud(true);
     sfx.rumble();
@@ -889,6 +908,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.t += dt;
     updateSky(dt);
     S.arena?.update?.(S.t, dt);
+    S.boundary?.update(dt, S.player?.mesh.position);
     if (S.paused) { lines.update(dt, 0); cam.update(S.player?.mesh.position || new THREE.Vector3(), dt, { heightAt: S.arena?.heightAt }); return; }
     if (S.mode === 'title' || !S.player) return;
     if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { const f = S.waitFn; S.waitFn = null; f?.(); } }
@@ -896,11 +916,12 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     if (S.mode === 'play') {
       S.time += dt;
       S.invuln = Math.max(0, S.invuln - dt);
+      S.blinkT = Math.max(0, (S.blinkT || 0) - dt);
       movePlayer(dt);
       pow.update(dt, S.phase === 'forage');
       if (S.phase === 'escape') updateEscape(dt);
     }
-    lines.update(dt, S.mode === 'play' ? S.fxSpeed * (ui.isReducedMotion?.() ? 0.4 : 1) : 0);
+    { const pm = S.player.mesh; lines.update(dt, S.mode === 'play' ? S.fxSpeed * (ui.isReducedMotion?.() ? 0.4 : 1) : 0, pm.position, S.player.vel.x, S.player.vel.z, Math.max(1.2, S.player.scale * 2.2)); }
     if (S.mode === 'play' || S.mode === 'card' || S.mode === 'evolving') { updatePrey(dt); updateThreats(dt); }
     if (S.phase === 'escape') updateAsh(dt);
     if (S.mode === 'evolving') {

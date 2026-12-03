@@ -121,3 +121,7 @@ y, si el navegador no lo soporta (Safari antiguo), mp3. El audio se desbloquea c
 - Ilustración de *Chilesaurus diegosuarezi* en la tarjeta cameo: [Nobu Tamura](https://commons.wikimedia.org/wiki/File:Chilesaurus_NT_small.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (Wikimedia Commons). En el juego se usa una copia WebP redimensionada (sin recorte); detalle en `ui/cards/CREDITS.md`.
 
 © 2026 Fabulaser SpA / Cristián Salinas. Ver [LICENSE](LICENSE).
+
+
+## Créditos de audio: «om-nom-nom»
+`audio/*/sfx_nom.*` es un sonido sintetizado desde cero con `tools/synth_nom.py` (original de Fabulaser, sin muestras de terceros; CC0). No se usa ningún clip de meme con derechos.

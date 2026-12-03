@@ -7,10 +7,10 @@
  * animación procedural de siempre.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1202d';
+import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1202e';
 import { GLTFLoader } from '../../vendor/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/jsm/libs/meshopt_decoder.module.js';
-import { clone as cloneSkinned } from '../../vendor/jsm/utils/SkeletonUtils.js?v=dep1202d';
+import { clone as cloneSkinned } from '../../vendor/jsm/utils/SkeletonUtils.js?v=dep1202e';
 
 const geoCache = new Map();
 const matCache = new Map();
@@ -132,6 +132,18 @@ const SHAPES = {
     ['E', sphere(0.035, 1, 1, 1, -0.09, 1.0, -0.54, 8, 6)],
     ['E', sphere(0.035, 1, 1, 1, 0.09, 1.0, -0.54, 8, 6)]
   ],
+  pterosaur: () => [   // azdárquido esquemático: cuello y pico largos, alas largas y angostas, sin plumas
+    ['B', sphere(0.3, 0.9, 0.8, 1.5, 0, 0.6, 0.1)],
+    ['B', sphere(0.12, 1, 1, 2.6, 0, 0.82, -0.6)],
+    ['A', sphere(0.15, 1, 1, 1.3, 0, 1.02, -1.05)],
+    ['Y', cone(0.05, 1.2, 0, 1.0, -1.65, -Math.PI / 2)],
+    ['A', cone(0.05, 0.5, 0, 1.18, -1.0, Math.PI / 2 + 0.5)],
+    ['A', sphere(1.15, 0.07, 0.2, 0.55, -1.2, 0.72, 0.05)],
+    ['A', sphere(1.15, 0.07, 0.2, 0.55, 1.2, 0.72, 0.05)],
+    ['A', cone(0.06, 0.5, 0, 0.55, 0.65, Math.PI / 2)],
+    ['E', sphere(0.03, 1, 1, 1, -0.09, 1.07, -1.15, 8, 6)],
+    ['E', sphere(0.03, 1, 1, 1, 0.09, 1.07, -1.15, 8, 6)]
+  ],
   chicken: (o) => [
     ['B', sphere(0.45, 1, 0.95, 1.15, 0, 0.62, 0.05)],
     ['B', sphere(0.24, 1, 1.05, 1, 0, 1.15, -0.32)],
@@ -187,7 +199,7 @@ const _size = new THREE.Vector3();
 const _ctr = new THREE.Vector3();
 
 /** Largo objetivo por forma cuando el JSON no trae `fit`. */
-const DEFAULT_FIT = { dino: 1.7, bird: 1.3, chicken: 1.5, eagle: 2, croc: 3, mosasaur: 4.5, bug: 0.9, lizard: 1.1, crab: 1, critter: 1, seed: 0.5 };
+const DEFAULT_FIT = { dino: 1.7, bird: 1.3, chicken: 1.5, eagle: 2, pterosaur: 2.6, croc: 3, mosasaur: 4.5, bug: 0.9, lizard: 1.1, crab: 1, critter: 1, seed: 0.5 };
 
 
 /** Caja en mundo. Con el GLB sin cuantizar, setFromObject coincide con la pose de bind. */
@@ -341,7 +353,14 @@ export function createCreature(model = {}, scale = 1, { shadows = false, walkSpe
       const src = cloneSkinned(gltf.scene);
       const g = normalizeModel(src, model);
       c.fitInfo = g.userData.fitInfo;
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; o.frustumCulled = true; if (o.material?.map) o.material.map.anisotropy = 4; } });
+      g.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = shadows;
+          // skinned: la esfera de la pose base se queda corta al correr/saltar y la malla «parpadea»
+          o.frustumCulled = !o.isSkinnedMesh;
+          if (o.material?.map) o.material.map.anisotropy = 4;
+        }
+      });
       body.remove(mesh);
       body.add(g);
       c.glb = true;

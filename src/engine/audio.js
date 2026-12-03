@@ -22,9 +22,9 @@ const MUSIC_FILES = {
 const ALIAS = { gameplay: 'explore', escape: 'chase', pause: 'menu' };
 const SFX_FILES = {
   eat: 'sfx_eat', evolve: 'sfx_evolve', hurt: 'sfx_hurt', step: 'sfx_step', roar_small: 'sfx_roar_small', roar_big: 'sfx_roar_big',
-  lava_burst: 'sfx_lava_burst', volcano_rumble: 'sfx_volcano_rumble', chicken_cluck: 'sfx_chicken_cluck'
+  lava_burst: 'sfx_lava_burst', volcano_rumble: 'sfx_volcano_rumble', chicken_cluck: 'sfx_chicken_cluck', nom: 'sfx_nom'
 };
-const SFX_VOL = { step: 0.35, eat: 0.9, hurt: 0.9, evolve: 0.9, roar_small: 0.7, roar_big: 0.9, lava_burst: 0.8, volcano_rumble: 0.6, chicken_cluck: 0.9 };
+const SFX_VOL = { step: 0.35, eat: 0.9, hurt: 0.9, evolve: 0.9, roar_small: 0.7, roar_big: 0.9, lava_burst: 0.8, volcano_rumble: 0.6, chicken_cluck: 0.9, nom: 0.45 };
 
 /** Nivel del bus de música en dB (0 = tal cual viene el archivo). Bajar 2–3 si los SFX quedan tapados. */
 export const MUSIC_BUS_DB = 0;
@@ -77,10 +77,32 @@ const url = (name, e = pickExt()) => `${BASE}${e}/${name}.${e}`;
 
 function busGain() { return muted ? 0 : MUSIC_BUS_GAIN; }
 
+// Pre-carga del sitio: los archivos de audio se bajan antes que nada (sin AudioContext, que exige un gesto).
+const rawAudio = new Map(); // url -> ArrayBuffer ya descargado
+/** Descarga música + SFX y llama `onProgress(hechos, total)`. Nunca rechaza (si falla un archivo, se sigue). */
+export async function prefetchAudio(onProgress) {
+  const e = pickExt();
+  const names = [...Object.values(MUSIC_FILES), ...Object.values(SFX_FILES)];
+  let done = 0;
+  onProgress?.(0, names.length);
+  await Promise.all(names.map(async (n) => {
+    try {
+      const r = await fetch(url(n, e));
+      if (r.ok) rawAudio.set(url(n, e), await r.arrayBuffer());
+    } catch { /* el juego igual pide el archivo después */ }
+    done += 1; onProgress?.(done, names.length);
+  }));
+}
+
 async function decodeFetch(name, e) {
-  const res = await fetch(url(name, e));
-  if (!res.ok) throw new Error(String(res.status));
-  const data = await res.arrayBuffer();
+  const u = url(name, e);
+  let data = rawAudio.get(u);
+  if (data) data = data.slice(0);
+  else {
+    const res = await fetch(u);
+    if (!res.ok) throw new Error(String(res.status));
+    data = await res.arrayBuffer();
+  }
   return new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p?.then) p.then(ok, no); });
 }
 
@@ -447,6 +469,7 @@ const FALLBACK = {
   roar_small() { tone(300, 0, 0.3, { type: 'sawtooth', vol: 0.3, slide: -150 }); },
   roar_big() { tone(120, 0, 0.5, { type: 'sawtooth', vol: 0.4, slide: -60 }); },
   chicken_cluck() { tone(700, 0, 0.1, { type: 'square', vol: 0.3, slide: 200 }); tone(600, 0.14, 0.12, { type: 'square', vol: 0.3, slide: 250 }); },
+  nom() {},
   step() {}
 };
 
@@ -466,6 +489,8 @@ function playSfx(key, { vol = 1, rate = 1, minGap = 0 } = {}) {
 /** Ganchos de SFX: el juego solo llama a estos nombres. */
 export const sfx = {
   eat() { playSfx('eat', { rate: 0.95 + Math.random() * 0.12 }); },
+  /** «om-nom-nom» al comer una presa (sintetizado, original). Con pausa mínima para que no sea cansador. */
+  nom() { playSfx('nom', { minGap: 1400, rate: 0.96 + Math.random() * 0.1 }); },
   hurt() { playSfx('hurt'); },
   evolve() { playSfx('evolve'); },
   step(vol = 1) { playSfx('step', { vol, rate: 0.9 + Math.random() * 0.2, minGap: 120 }); },

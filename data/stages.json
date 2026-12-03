@@ -415,6 +415,23 @@
           "roar": "roar_big",
           "fit": 4.5,
           "suffix": " · depredador"
+        },
+        {
+          "id": "azhdarchid",
+          "name": "Pterosaurio azdárquido",
+          "shape": "pterosaur",
+          "color": "#7a6a62",
+          "scale": 1.5,
+          "speed": 6.2,
+          "count": 2,
+          "aggro": 10,
+          "damage": 1,
+          "behavior": "swoop",
+          "markT": 0.9,
+          "circleT": 1.7,
+          "roar": "roar_small",
+          "fit": 2.6,
+          "suffix": " · de la misma época"
         }
       ],
       "escape": {
