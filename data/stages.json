@@ -252,8 +252,9 @@
         "fit": 1.4,
         "glb": "models/archaeopteryx.glb",
         "yaw": 180,
-        "walkGait": 0.14,
-        "runGait": 0.20
+        "walkGait": 0.591,
+        "runGait": 1.222,
+        "tsCap": 8
       },
       "scale": 0.8,
       "speed": 3.8,
@@ -380,8 +381,9 @@
         "fit": 1.4,
         "glb": "models/asteriornis.glb",
         "yaw": 180,
-        "walkGait": 0.26,
-        "runGait": 0.46
+        "walkGait": 0.737,
+        "runGait": 1.35,
+        "tsCap": 8
       },
       "scale": 0.6,
       "speed": 4,
@@ -511,8 +513,9 @@
         "fit": 1.5,
         "glb": "models/red_junglefowl.glb",
         "yaw": 180,
-        "walkGait": 0.27,
-        "runGait": 0.39
+        "walkGait": 0.857,
+        "runGait": 1.568,
+        "tsCap": 8
       },
       "scale": 0.65,
       "speed": 4.2,

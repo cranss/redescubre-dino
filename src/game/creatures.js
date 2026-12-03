@@ -345,9 +345,9 @@ function updateMixer(c, dt, speed01) {
   blend('run', run);
 
   // timeScale = velocidad real / lo que cubre el clip a timeScale 1, para que
-  // el paso coincida con el desplazamiento. El tope 4.5 evita un ciclo borroso
-  // (solo jugador/amenazas). Las presas usan su desplazamiento real / gait, sin
-  // ese tope, salvo que el modelo traiga tsCap.
+  // el paso coincida con el desplazamiento. Tope por defecto 4.5 en jugador/amenazas
+  // (evita un ciclo borroso); un modelo puede subirlo con `tsCap` (las aves).
+  // Las presas usan su desplazamiento real / gait, sin ese tope, salvo que el modelo traiga tsCap.
   const ground = prey ? (c._groundSpeed || 0) : s * runSpeed;
   const gait = (kind, fallbackFrac) => {
     const over = kind === 'run' ? m.runGait : m.walkGait;
@@ -367,7 +367,8 @@ function updateMixer(c, dt, speed01) {
       const raw = ground / base;
       return m.tsCap > 0 ? Math.min(m.tsCap, raw) : raw;
     }
-    return Math.max(0.7, Math.min(4.5, (ground > 0.08 ? ground : base) / base));
+    const cap = m.tsCap > 0 ? m.tsCap : 4.5;
+    return Math.max(0.7, Math.min(cap, (ground > 0.08 ? ground : base) / base));
   };
   if (A.walk) A.walk.timeScale = ts('walk');
   if (A.run) A.run.timeScale = ts('run');
