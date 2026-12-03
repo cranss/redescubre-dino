@@ -166,7 +166,10 @@
           "scale": 0.4,
           "speed": 1.4,
           "count": 12,
-          "points": 1
+          "points": 1,
+          "glb": "models/insect_prey.glb",
+          "walkGait": 0.239,
+          "runGait": 0.43
         },
         {
           "id": "lizard_prey",
@@ -212,7 +215,10 @@
           "behavior": "chase",
           "roar": "roar_big",
           "fit": 3,
-          "suffix": " · depredador"
+          "suffix": " · depredador",
+          "glb": "models/saurosuchus.glb",
+          "walkGait": 0.986,
+          "runGait": 2.123
         }
       ],
       "ui": {
@@ -279,7 +285,10 @@
           "scale": 0.42,
           "speed": 1.6,
           "count": 9,
-          "points": 1
+          "points": 1,
+          "glb": "models/insect_prey.glb",
+          "walkGait": 0.251,
+          "runGait": 0.451
         },
         {
           "id": "lizard_prey",
@@ -309,7 +318,10 @@
           "behavior": "chase",
           "roar": "roar_small",
           "fit": 1.5,
-          "suffix": " · compartió la isla"
+          "suffix": " · compartió la isla",
+          "glb": "models/juravenator.glb",
+          "walkGait": 0.487,
+          "runGait": 1.212
         },
         {
           "id": "compsognathus",
@@ -324,7 +336,10 @@
           "behavior": "chase",
           "roar": "roar_small",
           "fit": 1.8,
-          "suffix": " · compartió la isla"
+          "suffix": " · compartió la isla",
+          "glb": "models/compsognathus.glb",
+          "walkGait": 0.926,
+          "runGait": 2.305
         }
       ],
       "cameo": {
@@ -381,8 +396,8 @@
         "fit": 1.4,
         "glb": "models/asteriornis.glb",
         "yaw": 180,
-        "walkGait": 0.737,
-        "runGait": 1.35,
+        "walkGait": 0.634,
+        "runGait": 1.659,
         "tsCap": 8
       },
       "scale": 0.6,
@@ -411,7 +426,11 @@
           "scale": 0.4,
           "speed": 1.8,
           "count": 12,
-          "points": 1
+          "points": 1,
+          "glb": "models/shore_crab_prey.glb",
+          "yaw": 90,
+          "walkGait": 0.35,
+          "runGait": 0.7
         }
       ],
       "threats": [
@@ -428,7 +447,10 @@
           "behavior": "lurker",
           "roar": "roar_big",
           "fit": 4.5,
-          "suffix": " · depredador"
+          "suffix": " · depredador",
+          "glb": "models/mosasaurus.glb",
+          "walkGait": 1.5,
+          "runGait": 2.5
         },
         {
           "id": "azhdarchid",
@@ -445,7 +467,10 @@
           "circleT": 1.7,
           "roar": "roar_small",
           "fit": 2.6,
-          "suffix": " · de la misma época"
+          "suffix": " · de la misma época",
+          "glb": "models/azhdarchid.glb",
+          "walkGait": 3,
+          "runGait": 5
         }
       ],
       "escape": {
@@ -540,7 +565,10 @@
           "scale": 0.4,
           "speed": 1.8,
           "count": 9,
-          "points": 1
+          "points": 1,
+          "glb": "models/insect_prey.glb",
+          "walkGait": 0.239,
+          "runGait": 0.43
         },
         {
           "id": "seed_prey",
@@ -567,7 +595,10 @@
           "behavior": "swoop",
           "roar": "roar_small",
           "fit": 2.2,
-          "suffix": ""
+          "suffix": "",
+          "glb": "models/serpent_eagle.glb",
+          "walkGait": 3,
+          "runGait": 5.5
         }
       ],
       "ui": {
@@ -613,7 +644,7 @@
     "credits": {
       "title": "Créditos",
       "text": "Investigación del Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias, Universidad de Chile.",
-      "extra": "Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser · Ilustración de Chilesaurus: Nobu Tamura, CC BY-SA 4.0 (Wikimedia Commons) · Reptil pequeño (modelo basado en foto de tuatara): Emőke Dénes, CC BY-SA 4.0 (Wikimedia Commons)",
+      "extra": "Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser · Ilustración de Chilesaurus: Nobu Tamura, CC BY-SA 4.0 (Wikimedia Commons) · Reptil pequeño (modelo basado en foto de tuatara): Emőke Dénes, CC BY-SA 4.0 (Wikimedia Commons) · Insecto (foto de Carabus auratus): Didier Descouens, CC BY 4.0 · Cangrejo (foto de Carcinus maenas): Hans Hillewaert, CC BY-SA 4.0 · Águila serpentaria (foto de Spilornis cheela): Charles J. Sharp, CC BY-SA 4.0 (Wikimedia Commons)",
       "button": "Jugar de nuevo"
     }
   },

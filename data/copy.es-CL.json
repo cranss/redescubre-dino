@@ -86,6 +86,24 @@
         "creditArtist": "Emőke Dénes",
         "creditUrl": "https://commons.wikimedia.org/wiki/File:Hul_-_Sphenodon_punctatus_-_1.jpg",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "credit": "Insecto (modelo 3D basado en una foto de Carabus auratus): Didier Descouens, CC BY 4.0 (Wikimedia Commons)",
+        "creditArtist": "Didier Descouens",
+        "creditUrl": "https://commons.wikimedia.org/wiki/File:Carabe_dor%C3%A9_recto-verso.jpg",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      {
+        "credit": "Cangrejo (modelo 3D basado en una foto de Carcinus maenas): Hans Hillewaert, CC BY-SA 4.0 (Wikimedia Commons)",
+        "creditArtist": "Hans Hillewaert",
+        "creditUrl": "https://commons.wikimedia.org/wiki/File:Carcinus_maenas.jpg",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "credit": "Águila serpentaria (modelo 3D con foto de Spilornis cheela como referencia): Charles J. Sharp, CC BY-SA 4.0 (Wikimedia Commons)",
+        "creditArtist": "Charles J. Sharp",
+        "creditUrl": "https://commons.wikimedia.org/wiki/File:Crested_serpent-eagle_(Spilornis_cheela_spilogaster).jpg",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
       }
     ]
   }
