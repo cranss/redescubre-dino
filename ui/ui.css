@@ -71,6 +71,9 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-fam
 .card__chips{display:flex;flex-wrap:wrap;gap:8px}
 .card__illu{position:relative;border-radius:var(--r-illu);overflow:hidden;box-shadow:0 0 0 4px var(--teal-deep);background:var(--paper)}
 .card__illu img{display:block;width:100%;height:100%;object-fit:cover}
+.card__illu--contain img{object-fit:contain;height:auto}
+.card__credit{font-size:12px;font-weight:700;line-height:1.3;color:var(--teal-deep);margin:0}
+.card__credit a{color:var(--teal-deep);text-decoration:underline;text-underline-offset:2px}
 .card__species{font-family:var(--font-display);font-weight:800;font-size:var(--fs-stage-title);line-height:1.1;color:var(--teal-deep);margin:0}
 .card__species i{font-style:italic}
 .card__body{font-size:var(--fs-card-body);line-height:var(--lh);font-weight:700;margin:0;max-width:45ch}

@@ -51,7 +51,7 @@ También sirve `npx serve .` o cualquier hosting estático.
 - `?quality=low` o `?quality=high`: fija la calidad. Por defecto es Alta, y baja sola si el FPS no da.
 - `?demo=1&cards=auto`: piloto automático y tarjetas que se cierran solas, para grabar el video.
 - `?stage=2`: abre la tarjeta de la etapa 2 (1 a 4). `?skip=3` juega directo la etapa 3.
-- `?shot=escape|coast|ending|sources`: escenas fijas para capturas.
+- `?shot=escape|coast|ending|sources|cameo`: escenas fijas para capturas.
 - `?tod=0..24`: hora del día en la etapa 1 (0 medianoche, 6 amanecer, 12 mediodía, 18 atardecer). Con `?tod` el reloj queda quieto; agrega `&cycle=1` para que avance. Sin `?tod` parte a las 9:00 y el día pasa lento (24 h en ~8 min; `&day=SEG` cambia la duración).
 
 ## Estructura
@@ -118,5 +118,6 @@ y, si el navegador no lo soporta (Safari antiguo), mp3. El audio se desbloquea c
 - Interfaz visual: kit *Dinastía* (Dirección E Risografía).
 - Tipografías [Baloo 2](https://fonts.google.com/specimen/Baloo+2) y [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License), autoalojadas; textos OFL en `ui/fonts/`.
 - [three.js](https://threejs.org) (MIT).
+- Ilustración de *Chilesaurus diegosuarezi* en la tarjeta cameo: [Nobu Tamura](https://commons.wikimedia.org/wiki/File:Chilesaurus_NT_small.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (Wikimedia Commons). En el juego se usa una copia WebP redimensionada (sin recorte); detalle en `ui/cards/CREDITS.md`.
 
 © 2026 Fabulaser SpA / Cristián Salinas. Ver [LICENSE](LICENSE).

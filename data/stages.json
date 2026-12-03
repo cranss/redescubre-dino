@@ -323,7 +323,12 @@
         "sources": [
           "S8"
         ],
-        "enabled": true
+        "enabled": true,
+        "illustration": "ui/cards/chilesaurus-nobu-tamura.webp",
+        "credit": "Ilustración: Nobu Tamura, CC BY-SA 4.0 (Wikimedia Commons)",
+        "creditArtist": "Nobu Tamura",
+        "creditUrl": "https://commons.wikimedia.org/wiki/File:Chilesaurus_NT_small.jpg",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
       },
       "ui": {
         "bg": "bg-s2",
@@ -574,7 +579,7 @@
     "credits": {
       "title": "Créditos",
       "text": "Investigación del Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias, Universidad de Chile.",
-      "extra": "Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser",
+      "extra": "Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser · Ilustración de Chilesaurus: Nobu Tamura, CC BY-SA 4.0 (Wikimedia Commons)",
       "button": "Jugar de nuevo"
     }
   },
@@ -692,6 +697,15 @@
         "usedBy": "Dato real · contexto",
         "short": "MNHN Chile, 2014",
         "verified": false
+      },
+      {
+        "key": "ART-CHILESAURUS",
+        "apa": "Tamura, N. (2016). Chilesaurus diegosuarezi, life reconstruction [ilustración]. Wikimedia Commons. https://commons.wikimedia.org/wiki/File:Chilesaurus_NT_small.jpg (CC BY-SA 4.0).",
+        "doi": "https://commons.wikimedia.org/wiki/File:Chilesaurus_NT_small.jpg",
+        "usedBy": "Cameo Chilesaurus · ilustración",
+        "short": "Nobu Tamura, CC BY-SA 4.0",
+        "verified": true,
+        "openLabel": "Abrir"
       }
     ]
   }

@@ -73,6 +73,14 @@
     "credits": "Investigación del Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias, Universidad de Chile.",
     "qrNote": "QR al documento completo de fuentes (por definir)",
     "back": "Volver",
-    "verified": "verificado"
+    "verified": "verificado",
+    "artCredits": [
+      {
+        "credit": "Ilustración de Chilesaurus: Nobu Tamura, CC BY-SA 4.0 (Wikimedia Commons)",
+        "creditArtist": "Nobu Tamura",
+        "creditUrl": "https://commons.wikimedia.org/wiki/File:Chilesaurus_NT_small.jpg",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    ]
   }
 }

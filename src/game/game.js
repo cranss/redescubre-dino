@@ -76,6 +76,25 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   const tmp = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const srcLabel = (ids = []) => ids.map((id) => data.sources?.[id]?.short).filter(Boolean);
+  const cameoCardOpts = (st) => {
+    const c = st.cameo || {};
+    return {
+      kicker: c.kicker,
+      title: c.title,
+      text: c.text,
+      sources: srcLabel(c.sources),
+      illustration: c.illustration,
+      illustrationAlt: c.illustrationAlt || 'Reconstrucción en vida de Chilesaurus, por Nobu Tamura',
+      credit: c.credit,
+      creditArtist: c.creditArtist,
+      creditUrl: c.creditUrl,
+      licenseUrl: c.licenseUrl,
+      button: 'Continuar',
+      variant: 'cameo',
+      lock: CARD_LOCK,
+      bg: st.ui?.bg || ''
+    };
+  };
 
   // ---------- creación ----------
   function actor(model, scale, extra = {}) {
@@ -340,7 +359,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     };
     if (prev?.cameo?.enabled) {
       S.mode = 'card'; ui.showHud(false);
-      ui.showCard({ kicker: prev.cameo.kicker, title: prev.cameo.title, text: prev.cameo.text, sources: srcLabel(prev.cameo.sources), button: 'Continuar', variant: 'cameo', lock: CARD_LOCK }, go);
+      ui.showCard(cameoCardOpts(prev), go);
     } else go();
   }
 
@@ -979,6 +998,12 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     howto() { howtoThenStart(); },
 
     sources() { sourcesCard(titleCard); },
+    cameo() {
+      const st = stages.find((s) => s.cameo?.enabled) || stages[1];
+      S.mode = 'card';
+      ui.showHud(false);
+      ui.showCard(cameoCardOpts(st), titleCard);
+    },
     setDemo(v) { S.demo = !!v; },
     setPaused(v) { S.paused = !!v; music.setPaused(v); },
     flap() { input.queueJump?.(); },

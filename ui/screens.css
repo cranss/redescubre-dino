@@ -109,3 +109,21 @@
   .stagecard .card__illu{max-height:240px}
   .card__cast{gap:10px}
 }
+
+/* Cameo Chilesaurus: ilustración + crédito, sin recortar el dibujo */
+.card.simple.simple--illu{width:min(760px,92%);max-height:calc(100dvh - 24px);overflow:auto;gap:12px}
+.card.simple.simple--illu .card__illu-wrap{margin:0;display:flex;flex-direction:column;gap:6px}
+.card.simple.simple--illu .card__illu{aspect-ratio:4/3;width:100%;max-height:min(280px,38vh);background:var(--paper)}
+.card.simple.simple--illu .card__illu img{width:100%;height:100%;object-fit:contain}
+.card.simple.simple--illu .card__txt{display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.simple.simple--illu .card__body{max-width:none}
+@media (min-width:900px) and (min-height:560px){
+  .card.simple.simple--illu{display:grid;grid-template-columns:46% 1fr;gap:12px 20px;align-items:start;width:min(880px,92%)}
+  .card.simple.simple--illu .card__illu{max-height:min(360px,56vh)}
+}
+@media (max-height:500px){
+  .card.simple.simple--illu{padding:12px;gap:8px}
+  .card.simple.simple--illu .card__illu{max-height:34vh}
+  .card.simple.simple--illu .card__body{font-size:16px}
+  .card.simple.simple--illu .card__txt{gap:8px}
+}

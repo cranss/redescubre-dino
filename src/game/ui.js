@@ -9,6 +9,26 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const clean = (s) => String(s ?? '').replace(/\s*\[VERIFICAR[^\]]*\]/gi, '').trim();
 const $ = (el, sel) => el.querySelector(sel);
 
+const artCreditHtml = (opts = {}) => {
+  const raw = clean(opts.credit || '');
+  if (!raw) return '';
+  const file = opts.creditUrl || '';
+  const lic = opts.licenseUrl || '';
+  const artist = clean(opts.creditArtist || '');
+  let html = esc(raw);
+  if (file && artist && html.includes(esc(artist))) {
+    html = html.replace(esc(artist), `<a href="${esc(file)}" target="_blank" rel="noopener">${esc(artist)}</a>`);
+  }
+  if (lic && html.includes('CC BY-SA 4.0')) {
+    html = html.replace('CC BY-SA 4.0', `<a href="${esc(lic)}" target="_blank" rel="noopener">CC BY-SA 4.0</a>`);
+  }
+  if (file && html.includes('Wikimedia Commons')) {
+    html = html.replace('Wikimedia Commons', `<a href="${esc(file)}" target="_blank" rel="noopener">Wikimedia Commons</a>`);
+  }
+  return `<p class="card__credit">${html}</p>`;
+};
+
+
 const I = {
   play: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path fill="currentColor" d="M14 8L40 24L14 40Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
   book: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><path fill="currentColor" d="M4 10C11 7 18 8 23 12V40C18 36 11 35 4 38Z"/><path fill="currentColor" d="M44 10C37 7 30 8 25 12V40C30 36 37 35 44 38Z"/></svg>',
@@ -245,6 +265,9 @@ export function createUI(root, data = {}) {
     openLock(lock, card);
     card.querySelectorAll('[data-act="continue"], .cont').forEach((b) => {
       b.addEventListener('click', (e) => { e.stopPropagation(); api.close(); });
+    });
+    card.querySelectorAll('a[href]').forEach((a) => {
+      a.addEventListener('click', (e) => e.stopPropagation());
     });
   };
 
@@ -559,7 +582,8 @@ export function createUI(root, data = {}) {
         const doi = it.doi || '';
         const used = esc(it.usedBy || '');
         const ver = it.verified ? ` · ${esc(sCopy.verified || 'verificado')}` : '';
-        const open = doi ? `<a class="btn btn--sm" href="${esc(doi)}" target="_blank" rel="noopener">${I.external}${esc(sCopy.open || 'Abrir DOI')}</a>` : '';
+        const openLbl = it.openLabel || sCopy.open || 'Abrir DOI';
+        const open = doi ? `<a class="btn btn--sm" href="${esc(doi)}" target="_blank" rel="noopener">${I.external}${esc(openLbl)}</a>` : '';
         return `<div class="src"><div class="src__stage">${used}${ver}</div><p class="src__apa">${esc(apa)}</p><div class="src__row">${open}<button class="btn btn--sm btn--primary" type="button" data-copy="${esc(apa)}">${I.copy}${esc(sCopy.copy || 'Copiar')}</button></div></div>`;
       }).join('');
       showOverlayCard('sources-card', `
@@ -571,6 +595,7 @@ export function createUI(root, data = {}) {
           <p><span class="ph">Placeholder</span>${esc(sCopy.qrNote || 'QR al documento completo de fuentes (por definir)')}</p>
         </div>
         <p class="card__note">${esc(sCopy.credits || '')}</p>
+        ${(sCopy.artCredits || []).map((c) => artCreditHtml(c)).join('')}
         <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(sCopy.back || 'Volver')}</button>
       `, { lock: 350, bg: 'bg-title' });
       card.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async (e) => {
@@ -605,13 +630,18 @@ export function createUI(root, data = {}) {
       if (v === 'cameo' || !opts.illustration) {
         setScreen(v === 'cameo' ? 'cameo' : 'card');
         onClose = cb;
-        showOverlayCard('simple', `
-          ${opts.kicker ? `<p class="card__note">${esc(clean(opts.kicker))}</p>` : ''}
-          ${opts.title ? `<h2 class="card__species">${esc(clean(opts.title))}</h2>` : ''}
-          <p class="card__body">${esc(clean(opts.text || ''))}</p>
-          ${opts.note ? `<p class="card__note">${esc(clean(opts.note))}</p>` : ''}
-          ${opts.sources ? `<div class="card__foot"><span class="chip-source">${I.check}${esc(Array.isArray(opts.sources) ? opts.sources.join(' · ') : opts.sources)}</span></div>` : ''}
-          <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(opts.button || copy.continue || 'Continuar')}</button>
+        const illu = opts.illustration;
+        const alt = clean(opts.illustrationAlt || opts.title || '');
+        showOverlayCard(illu ? 'simple simple--illu' : 'simple', `
+          ${illu ? `<figure class="card__illu-wrap"><div class="card__illu card__illu--contain"><img src="${esc(illu)}" alt="${esc(alt)}"></div>${artCreditHtml(opts)}</figure>` : artCreditHtml(opts)}
+          <div class="card__txt">
+            ${opts.kicker ? `<p class="card__note">${esc(clean(opts.kicker))}</p>` : ''}
+            ${opts.title ? `<h2 class="card__species">${esc(clean(opts.title))}</h2>` : ''}
+            <p class="card__body">${esc(clean(opts.text || ''))}</p>
+            ${opts.note ? `<p class="card__note">${esc(clean(opts.note))}</p>` : ''}
+            ${opts.sources ? `<div class="card__foot"><span class="chip-source">${I.check}${esc(Array.isArray(opts.sources) ? opts.sources.join(' · ') : opts.sources)}</span></div>` : ''}
+            <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(opts.button || copy.continue || 'Continuar')}</button>
+          </div>
         `, { lock: opts.lock ?? 3000, bg: opts.bg || '' });
         return;
       }
