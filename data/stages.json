@@ -176,7 +176,10 @@
           "scale": 0.45,
           "speed": 2,
           "count": 6,
-          "points": 2
+          "points": 2,
+          "glb": "models/lizard_prey.glb",
+          "walkGait": 0.135,
+          "runGait": 0.31
         }
       ],
       "threats": [
@@ -285,7 +288,10 @@
           "scale": 0.45,
           "speed": 2.2,
           "count": 6,
-          "points": 2
+          "points": 2,
+          "glb": "models/lizard_prey.glb",
+          "walkGait": 0.135,
+          "runGait": 0.31
         }
       ],
       "threats": [
@@ -604,7 +610,7 @@
     "credits": {
       "title": "Créditos",
       "text": "Investigación del Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias, Universidad de Chile.",
-      "extra": "Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser · Ilustración de Chilesaurus: Nobu Tamura, CC BY-SA 4.0 (Wikimedia Commons)",
+      "extra": "Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser · Ilustración de Chilesaurus: Nobu Tamura, CC BY-SA 4.0 (Wikimedia Commons) · Reptil pequeño (modelo basado en foto de tuatara): Emőke Dénes, CC BY-SA 4.0 (Wikimedia Commons)",
       "button": "Jugar de nuevo"
     }
   },

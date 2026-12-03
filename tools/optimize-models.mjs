@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
-import { weld, simplify, prune, dedup, textureCompress, meshopt } from '@gltf-transform/functions';
+import { weld, simplify, prune, dedup, textureCompress, meshopt, resample } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -50,14 +50,14 @@ const isPrey = (id) => PREY_IDS.has(id) || String(id).endsWith('_prey');
 export const TRI_BUDGET = {
   eodromaeus: 6000, herrerasaurus: 8000, saurosuchus: 8000,
   archaeopteryx: 6000, juravenator: 6000, compsognathus: 6000,
-  lizard_prey: 2500, insect_prey: 1500, shore_crab_prey: 2500, seed_prey: 1000,
+  lizard_prey: 3000, insect_prey: 1500, shore_crab_prey: 2500, seed_prey: 1000,
   asteriornis: 6000, mosasaurus: 8000,
   red_junglefowl: 6000, serpent_eagle: 6000, white_hen: 6000
 };
 
 /** Lado máximo de textura: 1024 en criaturas, 512 en presas/pequeños. */
 export const TEX_BUDGET = {
-  lizard_prey: 512, insect_prey: 512, shore_crab_prey: 512, seed_prey: 512
+  lizard_prey: 1024, insect_prey: 512, shore_crab_prey: 512, seed_prey: 512
 };
 
 export const budgetFor = (id) => {
@@ -147,11 +147,26 @@ for (const id of files) {
     const texPx = texFor(id);
     const steps = [dedup(), weld()];
     if (ratio < 0.98) steps.push(simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02, lockBorder: false }));
-    steps.push(textureCompress({ encoder: sharp, resize: [texPx, texPx], targetFormat: undefined }), prune());
+    steps.push(textureCompress({ encoder: sharp, resize: [texPx, texPx], targetFormat: undefined, quality: isPrey(id) ? 40 : undefined }), prune());
     // meshopt+cuantización deja las posiciones en enteros en JS; rompe el skin y el ajuste de escala. Solo en mallas sin rig.
     const skinned = doc.getRoot().listSkins().length > 0;
     if (USE_MESHOPT && !skinned) steps.push(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+    // clips horneados (30 fps, todos los huesos): resample quita claves redundantes y pistas constantes
+    if (skinned && isPrey(id)) steps.push(resample());
     await doc.transform(...steps);
+    // pesos de skin a uint8 normalizado (cada uno suma 255): -12 B/vértice sin tocar posiciones
+    if (skinned && isPrey(id)) {
+      for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) {
+        const w = p.getAttribute('WEIGHTS_0'); if (!w || w.getComponentType() === 5121) continue;
+        const src = w.getArray(); const n = w.getCount(); const out = new Uint8Array(n * 4);
+        for (let i = 0; i < n; i++) {
+          const f = [0, 1, 2, 3].map((k) => src[i * 4 + k]); const sum = f.reduce((a, b) => a + b, 0) || 1;
+          const q = f.map((x) => Math.round((x / sum) * 255)); let d = 255 - q.reduce((a, b) => a + b, 0);
+          q[q.indexOf(Math.max(...q))] += d; for (let k = 0; k < 4; k++) out[i * 4 + k] = q[k];
+        }
+        w.setArray(out).setNormalized(true);
+      }
+    }
     let after = triCount(doc);
     // Si el simplify se quedó sobre el tope, un segundo paso más agresivo.
     if (after > TRI_CAP) {
