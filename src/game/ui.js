@@ -2,8 +2,8 @@
  * UI del kit Dinastía v1.3 (Botdolf). Todo el texto es HTML vivo, sale de
  * data/copy.es-CL.json, data/stages.json y data/sourcesList. Nunca se hornea.
  */
-import { loadAtlas, spritesForStage, findSprite, applySprite, figureHtml } from './sprites.js?v=dep1203c';
-import { attachBgVideo, videoWeakReason, bgPoster } from './bgvideo.js?v=dep1203c';
+import { loadAtlas, spritesForStage, findSprite, applySprite, figureHtml } from './sprites.js?v=dep1203d';
+import { attachBgVideo, videoWeakReason, bgPoster } from './bgvideo.js?v=dep1203d';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (s) => String(s ?? '').replace(/\s*\[VERIFICAR[^\]]*\]/gi, '').trim();
