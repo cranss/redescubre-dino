@@ -24,12 +24,12 @@
  *    proyectan los árboles cercanos en Alta).
  */
 import * as THREE from 'three';
-import { mulberry32, createNoise2D, fbm2 } from '../../engine/noise.js?v=dep1203e';
-import { GeoBuilder, col, M, S1, Q, V, E, mat, blade } from '../scenery/geo.js?v=dep1203e';
-import { createScatter, smooth } from '../scenery/scatter.js?v=dep1203e';
-import { foliageMaterial, rockMaterial } from '../scenery/materials.js?v=dep1203e';
-import { smoothRockGeo } from '../scenery/rocks.js?v=dep1203e';
-import { sprayTree, frondCrown, plantCards } from '../scenery/cards.js?v=dep1203e';
+import { mulberry32, createNoise2D, fbm2 } from '../../engine/noise.js?v=dep1203f';
+import { GeoBuilder, col, M, S1, Q, V, E, mat, blade } from '../scenery/geo.js?v=dep1203f';
+import { createScatter, smooth } from '../scenery/scatter.js?v=dep1203f';
+import { foliageMaterial, rockMaterial } from '../scenery/materials.js?v=dep1203f';
+import { smoothRockGeo } from '../scenery/rocks.js?v=dep1203f';
+import { sprayTree, frondCrown, plantCards } from '../scenery/cards.js?v=dep1203f';
 
 // ---------- modelos ----------
 function coniferGeos(rand) { // podocarpácea/araucariácea: ramas en pisos (fotos) sobre tronco poligonal
