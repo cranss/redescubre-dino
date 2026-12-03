@@ -293,13 +293,25 @@ function updateMixer(c, dt, speed01) {
   if (!c.mixer || !A) return;
   if (c.pendingAction) { const n = c.pendingAction; c.pendingAction = null; playCreatureAction(c, n); }
 
+  const m = c.model || {};
+  const prey = isPreyModel(m);
   const runSpeed = c.runSpeed || 6;
   const walkSpeed = c.walkSpeed || 3.4;
   const walkFull = Math.max(0.18, walkSpeed / runSpeed);
   const s = Math.min(1.25, Math.max(0, speed01));
 
   let idle = 0, walk = 0, run = 0;
-  if (s <= 0.03) idle = 1;
+  if (prey) {
+    // Velocidad propia de la presa (no la del jugador). Caminar al pasear,
+    // correr al huir; quieta → idle. runAt por defecto queda entre 0.6× y 0.85× speed.
+    const g = c._groundSpeed || 0;
+    const runAt = m.runAt > 0 ? m.runAt : (m.speed || 2) * 0.75;
+    if (g <= 0.08) idle = 1;
+    else if (A.run && g >= runAt) run = 1;
+    else if (A.walk) walk = 1;
+    else if (A.run) run = 1;
+    else idle = 1;
+  } else if (s <= 0.03) idle = 1;
   else if (s < walkFull) {
     const k = (s - 0.03) / (walkFull - 0.03);
     idle = 1 - k; walk = k;
@@ -333,10 +345,11 @@ function updateMixer(c, dt, speed01) {
   blend('run', run);
 
   // timeScale = velocidad real / lo que cubre el clip a timeScale 1, para que
-  // el paso coincida con el desplazamiento. El tope 4.5 evita un ciclo borroso.
-  const ground = s * runSpeed;
+  // el paso coincida con el desplazamiento. El tope 4.5 evita un ciclo borroso
+  // (solo jugador/amenazas). Las presas usan su desplazamiento real / gait, sin
+  // ese tope, salvo que el modelo traiga tsCap.
+  const ground = prey ? (c._groundSpeed || 0) : s * runSpeed;
   const gait = (kind, fallbackFrac) => {
-    const m = c.model || {};
     const over = kind === 'run' ? m.runGait : m.walkGait;
     if (over > 0) return over;
     const act = A[kind];
@@ -349,6 +362,11 @@ function updateMixer(c, dt, speed01) {
   if (!c._gait) c._gait = { walk: gait('walk', 0.4), run: gait('run', 0.55) };
   const ts = (kind) => {
     const base = c._gait[kind] || (kind === 'run' ? runSpeed : walkSpeed);
+    if (prey) {
+      if (ground <= 0.08) return 1;
+      const raw = ground / base;
+      return m.tsCap > 0 ? Math.min(m.tsCap, raw) : raw;
+    }
     return Math.max(0.7, Math.min(4.5, (ground > 0.08 ? ground : base) / base));
   };
   if (A.walk) A.walk.timeScale = ts('walk');
@@ -410,8 +428,25 @@ export function disposeCreature(c) {
  * inclinación hacia adelante según la velocidad; `turn` (−1..1) inclina en curva.
  * Si hay mixer (rig idle/walk/run), se usa ese y no se mueve el `body`.
  */
+function isPreyModel(model) {
+  return typeof model?.id === 'string' && model.id.endsWith('_prey');
+}
+
+/** Velocidad real de una presa en XZ (u/s). Ignora teletransporte de respawn. */
+function samplePreyGroundSpeed(c, t, dt) {
+  const p = c.root.position;
+  const prev = c._lastGround;
+  const realDt = dt != null ? Math.max(0, dt) : (c._at != null ? Math.max(0, t - c._at) : 0);
+  if (prev && realDt > 0) {
+    const dist = Math.hypot(p.x - prev.x, p.z - prev.z);
+    c._groundSpeed = dist / realDt > 20 ? 0 : dist / realDt;
+  } else c._groundSpeed = 0;
+  c._lastGround = { x: p.x, z: p.z };
+}
+
 export function animateCreature(c, t, speed01, phase = 0, turn = 0, dt) {
   if (c.mixer) {
+    if (isPreyModel(c.model)) samplePreyGroundSpeed(c, t, dt);
     const step = dt != null ? Math.min(0.08, Math.max(0, dt)) : (c._at != null ? Math.min(0.08, Math.max(0, t - c._at)) : 1 / 60);
     c._at = t;
     updateMixer(c, step, speed01);
