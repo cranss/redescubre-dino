@@ -16,15 +16,15 @@
  * 4 lecturas de textura en Alta / 1 en Baja, sin sombras reales en Baja.
  */
 import * as THREE from 'three';
-import { createTerrainField, buildTerrainMesh } from './triassic/terrain.js?v=dep1203g';
-import { createVegetation } from './triassic/vegetation.js?v=dep1203g';
-import { createDayCycle } from './triassic/daycycle.js?v=dep1203g';
-import { createSkyDome } from '../engine/skyDome.js?v=dep1203g';
-import { createArchipelagoField, createCoastField, createBambooField } from './scenery/fields.js?v=dep1203g';
-import { createFloraArchipelago, createFloraCoast, createFloraBamboo } from './scenery/flora.js?v=dep1203g';
-import { createColliders } from './scenery/colliders.js?v=dep1203g';
-import { createFX, createWater } from './scenery/materials.js?v=dep1203g';
-import { mountainGeo } from './scenery/rocks.js?v=dep1203g';
+import { createTerrainField, buildTerrainMesh } from './triassic/terrain.js?v=dep1203h';
+import { createVegetation } from './triassic/vegetation.js?v=dep1203h';
+import { createDayCycle } from './triassic/daycycle.js?v=dep1203h';
+import { createSkyDome } from '../engine/skyDome.js?v=dep1203h';
+import { createArchipelagoField, createCoastField, createBambooField } from './scenery/fields.js?v=dep1203h';
+import { createFloraArchipelago, createFloraCoast, createFloraBamboo } from './scenery/flora.js?v=dep1203h';
+import { createColliders } from './scenery/colliders.js?v=dep1203h';
+import { createFX, createWater } from './scenery/materials.js?v=dep1203h';
+import { mountainGeo } from './scenery/rocks.js?v=dep1203h';
 
 export const DAY_SECONDS = 480; // duración del ciclo (24 h de juego) de la etapa 1
 const RIG = { height: 2.7, back: 7.4, lookAhead: 16 }; // cámara más baja: se ve el cielo

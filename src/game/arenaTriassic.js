@@ -7,7 +7,7 @@
  *                    Con ?tod el reloj queda quieto (para capturas); agrega &cycle=1 para que avance.
  *       (sin ?tod)   parte a las 9:00 y el día pasa lento: 24 h en ~8 min.
  */
-import { buildLandscapeArena, DAY_SECONDS } from './arenaScenery.js?v=dep1203g';
+import { buildLandscapeArena, DAY_SECONDS } from './arenaScenery.js?v=dep1203h';
 
 export { DAY_SECONDS };
 export function buildTriassicArena(stage, preset, rand, ctx = {}) {

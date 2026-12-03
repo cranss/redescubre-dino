@@ -5,7 +5,7 @@
  * triplanar (ver materials.js), así una roca grande no estira la textura.
  */
 import * as THREE from 'three';
-import { mergeVertices } from '../../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1203g';
+import { mergeVertices } from '../../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1203h';
 
 const fade = (t) => t * t * (3 - 2 * t);
 function hash3(x, y, z) {

@@ -8,15 +8,15 @@
  * Ganchos: window.__dino (pruebas / video).
  */
 import * as THREE from 'three';
-import { buildArena } from './arena.js?v=dep1203g';
-import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1203g';
-import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=dep1203g';
-import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1203g';
-import { gamePreload } from '../engine/preload.js?v=dep1203g';
-import { createBoundary } from './boundary.js?v=dep1203g';
-import { createSpeedLines } from '../engine/speedLines.js?v=dep1203g';
-import { createProgression } from './progression.js?v=dep1203g';
-import { createPowerups } from './powerups.js?v=dep1203g';
+import { buildArena } from './arena.js?v=dep1203h';
+import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1203h';
+import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=dep1203h';
+import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1203h';
+import { gamePreload } from '../engine/preload.js?v=dep1203h';
+import { createBoundary } from './boundary.js?v=dep1203h';
+import { createSpeedLines } from '../engine/speedLines.js?v=dep1203h';
+import { createProgression } from './progression.js?v=dep1203h';
+import { createPowerups } from './powerups.js?v=dep1203h';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
