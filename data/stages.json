@@ -258,8 +258,8 @@
         "fit": 1.4,
         "glb": "models/archaeopteryx.glb",
         "yaw": 180,
-        "walkGait": 0.591,
-        "runGait": 1.222,
+        "walkGait": 0.326,
+        "runGait": 0.947,
         "tsCap": 8
       },
       "scale": 0.8,
@@ -449,6 +449,7 @@
           "fit": 4.5,
           "suffix": " · depredador",
           "glb": "models/mosasaurus.glb",
+          "yaw": 0,
           "walkGait": 1.5,
           "runGait": 2.5
         },
