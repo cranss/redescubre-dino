@@ -10,7 +10,7 @@
  * La esfera sigue a la cámara (main.js copia su posición), así el cielo no tiene paralaje.
  */
 import * as THREE from 'three';
-import { cloudNoiseTexture, nebulaTexture } from './noise.js?v=dep1203a';
+import { cloudNoiseTexture, nebulaTexture } from './noise.js?v=dep1203b';
 
 const VERT = /* glsl */ `
 varying vec3 vDir;
