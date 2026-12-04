@@ -5,15 +5,16 @@
  * en seco al menú. Si ui/video/opening.mp4 no existe o no puede reproducirse, se salta en silencio.
  */
 export const OPENING_SRC = 'ui/video/opening.mp4';
+export const OPENING_WEBM = 'ui/video/opening.webm';
 export const OPENING_POSTER = 'ui/video/opening-poster.jpg';
 
-export function playOpening(done, { src = OPENING_SRC, isMuted = () => false } = {}) {
+export function playOpening(done, { src = OPENING_SRC, webm = OPENING_WEBM, isMuted = () => false } = {}) {
   let finished = false;
   let wrap = null;
   let video = null;
   const cleanup = () => {
     removeEventListener('keydown', onKey, true);
-    if (video) { try { video.pause(); } catch { /* nada */ } video.removeAttribute('src'); video.load?.(); }
+    if (video) { try { video.pause(); } catch { /* nada */ } video.removeAttribute('src'); video.replaceChildren(); video.load?.(); }
     wrap?.remove();
     wrap = null; video = null;
   };
@@ -51,7 +52,12 @@ export function playOpening(done, { src = OPENING_SRC, isMuted = () => false } =
   video.addEventListener('error', finish);
   video.addEventListener('playing', () => { if (wrap) wrap.style.opacity = '1'; }, { once: true });
 
-  video.src = src;
+  // WebM (VP9/Opus) primero; MP4 (H.264/AAC) para Safari/iPhone. Si la última fuente falla, se salta.
+  for (const [u, type] of [[webm, 'video/webm; codecs="vp9, opus"'], [src, 'video/mp4']]) {
+    if (!u) continue;
+    const s = document.createElement('source'); s.src = u; s.type = type; video.append(s);
+  }
+  video.lastElementChild?.addEventListener('error', finish);
   document.body.appendChild(wrap);
   const p = video.play();
   if (p && typeof p.catch === 'function') {
