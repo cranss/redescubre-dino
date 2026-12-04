@@ -9,7 +9,7 @@
  *    en `colliders` (con su rango de raleo: en Baja solo chocan los que se ven).
  */
 import * as THREE from 'three';
-import { mulberry32, createNoise2D, fbm2 } from '../../engine/noise.js?v=dep1203k';
+import { mulberry32, createNoise2D, fbm2 } from '../../engine/noise.js?v=dep1203l';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const M = new THREE.Matrix4(); const Q = new THREE.Quaternion(); const V = new THREE.Vector3(); const E = new THREE.Euler();

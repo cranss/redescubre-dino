@@ -10,8 +10,8 @@
  * juega, pocos triángulos lejos (~20 mil en total), un solo draw call.
  */
 import * as THREE from 'three';
-import { createNoise2D, fbm2, tileNoise } from '../../engine/noise.js?v=dep1203k';
-import { terrainMaterial } from '../scenery/materials.js?v=dep1203k';
+import { createNoise2D, fbm2, tileNoise } from '../../engine/noise.js?v=dep1203l';
+import { terrainMaterial } from '../scenery/materials.js?v=dep1203l';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
