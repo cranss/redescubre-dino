@@ -11,13 +11,13 @@
  *    palmeras, plataneras y helechos.
  */
 import * as THREE from 'three';
-import { fbm2, createNoise2D } from '../../engine/noise.js?v=dep1203h';
-import { GeoBuilder, col, M, Q, V, S1, E, mat, blade, blobGeo } from './geo.js?v=dep1203h';
-import { createScatter, smooth } from './scatter.js?v=dep1203h';
-import { foliageMaterial, rockMaterial } from './materials.js?v=dep1203h';
-import { smoothRockGeo } from './rocks.js?v=dep1203h';
-import { fernGeo, horsetailGeo } from '../triassic/vegetation.js?v=dep1203h';
-import { sprayTree, crownTree, frondCrown, plantCards } from './cards.js?v=dep1203h';
+import { fbm2, createNoise2D } from '../../engine/noise.js?v=dep1203i';
+import { GeoBuilder, col, M, Q, V, S1, E, mat, blade, blobGeo } from './geo.js?v=dep1203i';
+import { createScatter, smooth } from './scatter.js?v=dep1203i';
+import { foliageMaterial, rockMaterial } from './materials.js?v=dep1203i';
+import { smoothRockGeo } from './rocks.js?v=dep1203i';
+import { fernGeo, horsetailGeo } from '../triassic/vegetation.js?v=dep1203i';
+import { sprayTree, crownTree, frondCrown, plantCards } from './cards.js?v=dep1203i';
 
 const rnd = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 

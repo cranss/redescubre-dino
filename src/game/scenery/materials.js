@@ -8,7 +8,7 @@
  * se ve un gris neutro y el color por vértice, sin pantallazo negro.
  */
 import * as THREE from 'three';
-import { cloudNoiseTexture } from '../../engine/noise.js?v=dep1203h';
+import { cloudNoiseTexture } from '../../engine/noise.js?v=dep1203i';
 
 // ---------- texturas ----------
 const placeholder = new THREE.DataTexture(new Uint8Array([140, 140, 140, 255]), 1, 1, THREE.RGBAFormat);
