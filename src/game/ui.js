@@ -55,6 +55,7 @@ export function createUI(root, data = {}) {
   const sCopy = copy.sourcesScreen || {};
   const fCopy = copy.final || {};
   const howCopy = copy.howto || {};
+  const inCopy = copy.intro || {};
   const atlas = loadAtlas(data.sprites || data);
 
   const ui = document.createElement('div');
@@ -421,6 +422,26 @@ export function createUI(root, data = {}) {
     bindPause(on, off) { pauseCb = { on, off }; },
     isReducedMotion() { return reduceMotion; },
 
+    /** GWE-49: pantalla previa al título con el hallazgo chileno. El clic en «Continuar» es el gesto que desbloquea la música. */
+    showPrologue({ onContinue } = {}) {
+      setScreen('intro');
+      onClose = null;
+      showKitScreen('title intro', `
+        <div class="card intro-card" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+          <h2 class="card__species" id="intro-title">${esc(inCopy.title || 'Un hallazgo chileno')}</h2>
+          <p class="card__body">${esc(inCopy.p1 || '')}</p>
+          <p class="card__body">${esc(inCopy.p2 || '')}</p>
+          ${inCopy.sourceChip ? `<div class="card__foot"><span class="chip-source">${I.check}${esc(inCopy.sourceChip)}</span></div>` : ''}
+          <button class="btn btn--primary btn--block" type="button" data-act="intro-continue">${esc(inCopy.button || copy.continue || 'Continuar')}</button>
+        </div>
+      `);
+      openLock(0);
+      screen.querySelector('[data-act="intro-continue"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        onContinue?.();
+      });
+    },
+
     showTitle({ onPlay, onSources } = {}) {
       setScreen('title');
       onClose = onPlay;
@@ -508,7 +529,7 @@ export function createUI(root, data = {}) {
       const vid = opts.video && videoOk() ? opts.video : null;
       showKitScreen(`bg-final${vid ? ' fin-pre' : ''}`, `
         <div class="panel-ink fin-panel"><span class="l1">${esc(line1)}</span><span class="l2">${esc(line2)}</span></div>
-        <div class="bubble fin-bubble">${esc(opts.cluck || fCopy.cluck || '¡Coc, coc!')}</div>
+        <div class="bubble fin-bubble"><svg class="bubble__tail" viewBox="0 0 30 44" aria-hidden="true"><path class="tail-fill" d="M30 3L2 22L30 41Z"/><rect class="tail-fill" x="26" y="5" width="4" height="34"/><path class="tail-line" d="M28.5 3.5L2 22L28.5 40.5"/></svg>${esc(opts.cluck || fCopy.cluck || '¡Coc, coc!')}</div>
         <div class="fin-btns">
           <button class="btn" type="button" data-act="again">${I.refresh}${esc(fCopy.again || 'Jugar de nuevo')}</button>
           <button class="btn btn--primary" type="button" data-act="fact">${esc(fCopy.seeFact || 'Ver el dato real')}</button>

@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { buildArena } from './arena.js?v=dep1203h';
 import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1203h';
-import { sfx, music, isMuted, onMuteChange } from '../engine/audio.js?v=dep1203h';
+import { sfx, music, isMuted, onMuteChange, unlockAudio } from '../engine/audio.js?v=dep1203h';
 import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1203h';
 import { gamePreload } from '../engine/preload.js?v=dep1203h';
 import { createBoundary } from './boundary.js?v=dep1203h';
@@ -269,6 +269,19 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     return urls;
   }
 
+  /** GWE-49: antes del título, la pantalla del hallazgo chileno; «Continuar» desbloquea el audio y arranca la música del menú. */
+  function prologueCard() {
+    S.mode = 'intro';
+    ui.showHud(false);
+    ui.showPrologue({
+      onContinue: () => {
+        unlockAudio();
+        music.play('menu');
+        titleCard();
+      }
+    });
+  }
+
   function titleCard() {
     S.mode = 'title';
     music.play('menu');
@@ -504,11 +517,6 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     const key = `${a.def?.id || ''} ${a.def?.shape || ''} ${a.def?.name || ''}`.toLowerCase();
     return b === 'swoop' || /eagle|pterosaur|azhdarch|águila|aguila/.test(key);
   };
-  const isAnimalPrey = (def) => {
-    const key = `${def?.id || ''} ${def?.shape || ''} ${def?.name || ''}`.toLowerCase();
-    if (/seed|plant|egg|fruta|huevo|planta|pasto/.test(key)) return false;
-    return true;
-  };
   function makeImpactMark(pos, r) {
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2a14, transparent: true, opacity: 0.95, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: THREE.DoubleSide });
     const fillMat = new THREE.MeshBasicMaterial({ color: 0xff3318, transparent: true, opacity: 0.38, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: THREE.DoubleSide });
@@ -707,8 +715,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         a.dead = true; a.mesh.visible = false; a.respawn = 1.8;
         const pts = (a.def.points || 1) * 10;
         S.stagePoints += a.def.points || 1; S.score += pts;
-        sfx.eat();
-        if (isAnimalPrey(a.def)) sfx.nom();
+        sfx.eat(); // solo «chomp»: se quitó el «om-nom-nom» (GWE-49, Cranss t962u)
         S.eats += 1;
         playCreatureAction(S.player.c, 'eat');
         if (ui.floatPoints) {
@@ -1054,7 +1061,8 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
 
   const api = {
     state: S,
-    start() { titleCard(); },
+    start() { prologueCard(); },
+    title() { titleCard(); },
     skipToStage(i) { ui.close(true); S.score = 0; loadStage(Math.max(0, Math.min(stages.length - 1, i))); S.mode = 'play'; ui.showHud(true); },
     showIntro(i) { openStage(i); },
     addPoints(n) { S.stagePoints += n; if (S.stagePoints >= S.stage.evolveAt) reachedGoal(); },

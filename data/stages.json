@@ -148,7 +148,7 @@
       "speed": 3.4,
       "runSpeed": 6,
       "lives": 3,
-      "evolveAt": 6,
+      "evolveAt": 12,
       "arena": {
         "theme": "ischigualasto",
         "radius": 30,
@@ -624,10 +624,10 @@
     },
     "cheer": {
       "kicker": "¡Evolución final!",
-      "text": "¡Felicitaciones! Te convertirás en la criatura más poderosa del universo…"
+      "text": "¡Felicitaciones!"
     },
     "reveal": {
-      "text": "…¡y ahora eres una gallina!",
+      "text": "Sobreviviste la carrera de la evolución y ahora eres una noble ave",
       "button": "Continuar",
       "cluck": "¡Coc, coc!"
     },
@@ -656,7 +656,7 @@
         "key": "S10",
         "apa": "Martinez, R. N., Sereno, P. C., Alcober, O. A., Colombi, C. E., Renne, P. R., Montañez, I. P., & Currie, B. S. (2011). A basal dinosaur from the dawn of the dinosaur era in southwestern Pangaea. Science, 331(6014), 206–210. https://doi.org/10.1126/science.1198467",
         "doi": "https://doi.org/10.1126/science.1198467",
-        "usedBy": "Etapa 1",
+        "usedBy": "Etapa 1 · pantalla inicial",
         "short": "Martínez et al., 2011, Science",
         "verified": true
       },
@@ -736,7 +736,7 @@
         "key": "S1",
         "apa": "Botelho, J. F., Smith‐Paredes, D., Soto‐Acuña, S., O'Connor, J., Palma, V., & Vargas, A. O. (2016). Molecular development of fibular reduction in birds and its evolution from dinosaurs. Evolution, 70(3), 543–554. https://doi.org/10.1111/evo.12882",
         "doi": "https://doi.org/10.1111/evo.12882",
-        "usedBy": "Dato real",
+        "usedBy": "Dato real · pantalla inicial",
         "short": "Botelho et al., 2016, Evolution",
         "verified": true
       },

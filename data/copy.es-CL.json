@@ -1,5 +1,13 @@
 {
   "_note": "All on-screen strings (Chilean Spanish, tú, no voseo). Render as LIVE HTML text. lang=es-CL. Never 'enemigo', never 'hueco'.",
+  "intro": {
+    "title": "Un hallazgo chileno",
+    "p1": "Este juego nace de un hallazgo de la Universidad de Chile: al estudiar embriones de pollo, su equipo vio que, al comienzo, el embrión arma un peroné casi tan largo como la tibia, como en los dinosaurios. Las aves son los últimos dinosaurios.",
+    "p2": "Tu viaje empieza en la etapa 1, en la actual Argentina: hace unos 230 millones de años, en Ischigualasto, vivían algunos de los primeros dinosaurios, como Eodromaeus.",
+    "sourceChip": "Fuentes: Botelho et al., 2016, Evolution · Martínez et al., 2011, Science",
+    "button": "Continuar",
+    "_note": "GWE-49 (Cranss t962u): pantalla previa al título; el clic en Continuar desbloquea y arranca la música del menú."
+  },
   "title": {
     "wordmark": "Dinastía",
     "subtitle": "Evolución o extinción",
@@ -48,9 +56,9 @@
     "_chars": "black screen, 3 s, cream text"
   },
   "final": {
-    "line1": "¡Felicitaciones! Te convertirás en la criatura más poderosa del universo…",
+    "line1": "¡Felicitaciones!",
     "silenceMs": 1000,
-    "line2": "…¡y ahora eres una gallina!",
+    "line2": "Sobreviviste la carrera de la evolución y ahora eres una noble ave",
     "cluck": "¡Coc, coc!",
     "seeFact": "Ver el dato real",
     "again": "Jugar de nuevo"

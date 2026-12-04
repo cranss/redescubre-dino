@@ -5,7 +5,7 @@
  *   ?demo=1             piloto automático (para grabar el corte de 1 minuto)
  *   ?cards=auto         las tarjetas se cierran solas a los 4 s
  *   ?stage=N            tarjeta de intro de la etapa N (1..4)
- *   ?shot=play|evolve|escape|coast|sources|ending|cameo|dato   escenas para capturas
+ *   ?shot=intro|title|play|evolve|escape|coast|sources|ending|cameo|dato   escenas para capturas
  *   ?skip=N             juega directo la etapa N (1..4), sin tarjetas
  *   ?tod=0..24          hora del día en la etapa 1 (reloj quieto; &cycle=1 para que avance). Sin ?tod: ciclo lento desde las 9
  */
@@ -112,7 +112,8 @@ async function boot() {
   else if (shot === 'ending' || shot === 'final') game.api.final();
   else if (shot === 'dato') game.api.dato();
   else if (shot === 'howto') game.api.howto();
-  else if (shot === 'title') game.api.start();
+  else if (shot === 'intro') game.api.start();
+  else if (shot === 'title') game.api.title();
   else if (shot === 'flap') { game.api.skipToStage(1); game.api.setDemo(true); setTimeout(() => game.api.flap(), 900); }
   else if (Number(params.get('skip')) >= 1) game.api.skipToStage(Number(params.get('skip')) - 1);
   else if (stage >= 1) { game.api.showIntro(stage - 1); }

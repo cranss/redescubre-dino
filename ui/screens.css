@@ -28,7 +28,8 @@
 .stagecard .card__illu{aspect-ratio:4/3;height:auto;align-self:start}
 .card__txt{display:flex;flex-direction:column;gap:12px;justify-content:center;position:relative;z-index:1}
 .fin-panel{position:absolute;left:50%;top:calc(var(--safe-t) + 18px);transform:translateX(-50%);width:min(900px,88%);z-index:5}
-.fin-bubble{left:66%;top:34%}
+/* GWE-49: globo corrido a la derecha para dejar espacio a la cola que apunta al pico */
+.fin-bubble{left:69%;top:34%;white-space:nowrap}
 .fin-btns{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 22px);display:flex;justify-content:space-between;padding:0 calc(var(--pad) + var(--safe-r) + 24px) 0 calc(var(--pad) + var(--safe-l) + 24px)}
 .dato-card{left:50%;top:50%;transform:translate(-50%,-50%);width:min(980px,88%);display:grid;grid-template-columns:42% 1fr;gap:14px 28px;align-items:center;padding:22px}
 .dato-head{grid-column:1/-1;text-align:center;padding:4px 0 8px}
@@ -60,7 +61,7 @@
  .stagecard .card__illu{aspect-ratio:16/9}
  .card__txt{gap:8px}
  .fin-panel{top:29%;width:calc(100% - 2*var(--pad) - var(--safe-l) - var(--safe-r))}
- .fin-bubble{left:58%;top:7%}
+ .fin-bubble{left:62%;top:7%}
  .fin-btns{flex-direction:column;gap:22px;padding:0 calc(var(--pad) + 10px);bottom:calc(var(--safe-b) + 28px)}
  .fin-btns .btn{width:100%}
  .dato-card{display:flex;flex-direction:column;left:calc(var(--pad) + var(--safe-l));right:calc(var(--pad) + var(--safe-r));top:calc(var(--safe-t) + 18px);width:auto;transform:none;gap:8px;padding:14px;align-items:stretch}
@@ -80,7 +81,7 @@
  .stagecard{width:min(780px,92%);padding:12px;gap:8px 16px;grid-template-columns:38% 1fr}
  .stagecard .card__body{font-size:18px}
  .card__species{font-size:26px}
- .fin-panel{left:calc(var(--pad) + var(--safe-l));transform:none;top:50%;margin-top:-90px;width:29%;padding:10px 14px}.fin-panel .l1{font-size:17px}.fin-panel .l2{font-size:30px}.fin-bubble{left:56%;top:6%}
+ .fin-panel{left:calc(var(--pad) + var(--safe-l));transform:none;top:50%;margin-top:-90px;width:29%;padding:10px 14px}.fin-panel .l1{font-size:17px}.fin-panel .l2{font-size:30px}.fin-bubble{left:62%;top:6%}
  .fin-btns{left:auto;right:calc(var(--pad) + var(--safe-r));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:20px;width:30%;padding:0}.fin-btns .btn{width:100%;padding:6px 14px;font-size:22px;min-height:48px}
  .dato-card{width:min(800px,94%);padding:12px;gap:6px 18px}
  .embryo{max-height:none}.embryo img{max-height:54vh}.embryo__label{font-size:18px}.dato-head .badge{font-size:20px;padding:2px 14px 3px}
@@ -126,4 +127,19 @@
   .card.simple.simple--illu .card__illu{max-height:34vh}
   .card.simple.simple--illu .card__body{font-size:16px}
   .card.simple.simple--illu .card__txt{gap:8px}
+}
+
+/* GWE-49: pantalla inicial (hallazgo chileno) antes del título. Fondo = webp del título (sin video, liviano). */
+.intro .intro-card{left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,90%);display:flex;flex-direction:column;gap:14px;text-align:left;padding:26px 30px;max-height:calc(100dvh - 24px);overflow:auto;animation:none}
+.intro .intro-card .card__species{text-align:center}
+.intro .intro-card .card__body{max-width:none}
+.intro .intro-card .card__foot{display:flex;justify-content:center}
+.intro .intro-card .btn{margin-top:4px;align-self:center;width:min(360px,100%)}
+@media (orientation:portrait){
+ .intro .intro-card{width:calc(100% - 2*var(--pad) - var(--safe-l) - var(--safe-r));padding:18px 18px;gap:12px}
+}
+@media (max-height:480px) and (orientation:landscape){
+ .intro .intro-card{width:min(820px,94%);padding:12px 22px;gap:8px}
+ .intro .intro-card .card__body{font-size:18px;line-height:1.35}
+ .intro .intro-card .card__species{font-size:26px}
 }
