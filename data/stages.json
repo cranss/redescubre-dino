@@ -601,6 +601,22 @@
           "glb": "models/serpent_eagle.glb",
           "walkGait": 3,
           "runGait": 5.5
+        },
+        {
+          "id": "fishing_cat",
+          "name": "Gato pescador",
+          "shape": "croc",
+          "color": "#8a7a5a",
+          "scale": 1.2,
+          "speed": 3.6,
+          "count": 1,
+          "aggro": 8,
+          "damage": 1,
+          "behavior": "chase",
+          "roar": "roar_small",
+          "fit": 1.37,
+          "suffix": " · depredador",
+          "glb": "models/fishing_cat.glb"
         }
       ],
       "ui": {
