@@ -15,7 +15,7 @@ rm -rf "$STAGE" && mkdir -p "$STAGE/game" "$OUT"
 # Solo lo que se sirve en dino.fabulaser.com (sin tools/, models-src/, borradores).
 for d in index.html css data src ui audio models textures vendor; do cp -a "$REPO/$d" "$STAGE/game/"; done
 rm -rf "$STAGE/game/ui/sprites-draft" "$STAGE/game/ui/end/embryo-egg.png"
-cp "$HERE/main.js" "$HERE/icon.png" "$STAGE/"
+cp "$HERE/main.js" "$HERE/icon.png" "$HERE/audio-instr.js" "$STAGE/"
 node -e '
 const p=require(process.argv[1]);
 const o={name:p.name,productName:p.productName,version:p.version,description:p.description,main:p.main,author:p.author,license:p.license,private:true};

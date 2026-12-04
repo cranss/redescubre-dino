@@ -94,6 +94,7 @@ function createWindow() {
     const js = (code) => win.webContents.executeJavaScript(code, true);
     win.webContents.once('did-finish-load', async () => {
       try {
+        try { await js(fs.readFileSync(path.join(__dirname, 'audio-instr.js'), 'utf8') + '; true'); } catch (e) { log.push('[instr-error] ' + e); }
         await new Promise((r) => setTimeout(r, 9000));
         log.push('[screen-1] ' + await js('document.body.dataset.screen'));
         await shot('smoke-1-intro.png');
@@ -101,8 +102,11 @@ function createWindow() {
         await new Promise((r) => setTimeout(r, 3500));
         const op = await js(`(()=>{const v=[...document.querySelectorAll('video')].find(v=>/opening/.test(v.currentSrc||v.src));return v?JSON.stringify({t:v.currentTime,paused:v.paused,muted:v.muted,skip:!!document.querySelector('.opening__skip')}):'none'})()`);
         log.push('[opening] ' + op);
+        log.push('[audio@video] music_sources_playing=' + await js('window.__musicPlaying ? __musicPlaying() : -1') + ' audible_media=' + await js('JSON.stringify(window.__mediaAudible ? __mediaAudible() : [])'));
         if (op !== 'none') { await shot('smoke-2a-opening.png'); await js(`(document.querySelector('.opening__skip')||{click(){}}).click(); true`); }
         await new Promise((r) => setTimeout(r, 2000));
+        await new Promise((r) => setTimeout(r, 3000));
+        log.push('[audio@title] music_sources_playing=' + await js('window.__musicPlaying ? __musicPlaying() : -1') + ' log=' + await js('JSON.stringify((window.__alog||[]).filter(l=>!/dur=0s/.test(l)))'));
         log.push('[screen-2] ' + await js('document.body.dataset.screen'));
         await shot('smoke-2-title.png');
         await js(`window.__dino.skipToStage(0); window.__dino.setDemo(true); true`);
