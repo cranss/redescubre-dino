@@ -64,7 +64,7 @@ const sfxBuffers = new Map();
 const musBuffers = new Map();
 const musLoading = new Map();
 
-let uiMode = 'menu'; // menu | play | pause | fanfare | silence
+let uiMode = 'silence'; // menu | play | pause | fanfare | silence — GWE-53: silencio hasta que el juego pida música (el desbloqueo no arranca el menú)
 let stageIndex = 0;
 let explorePass = 0;
 let danger = false;

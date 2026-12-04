@@ -8,16 +8,16 @@
  * Ganchos: window.__dino (pruebas / video).
  */
 import * as THREE from 'three';
-import { buildArena } from './arena.js?v=dep1203m';
-import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1203m';
-import { sfx, music, isMuted, onMuteChange, unlockAudio } from '../engine/audio.js?v=dep1203m';
-import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1203m';
-import { gamePreload } from '../engine/preload.js?v=dep1203m';
-import { createBoundary } from './boundary.js?v=dep1203m';
-import { createSpeedLines } from '../engine/speedLines.js?v=dep1203m';
-import { createProgression } from './progression.js?v=dep1203m';
-import { createPowerups } from './powerups.js?v=dep1203m';
-import { playOpening } from './opening.js?v=dep1203m';
+import { buildArena } from './arena.js?v=dep1203n';
+import { createCreature, animateCreature, playCreatureAction, disposeCreature } from './creatures.js?v=dep1203n';
+import { sfx, music, isMuted, onMuteChange, unlockAudio } from '../engine/audio.js?v=dep1203n';
+import { facingYaw, turnToward, alignSpeed } from '../engine/facing.js?v=dep1203n';
+import { gamePreload } from '../engine/preload.js?v=dep1203n';
+import { createBoundary } from './boundary.js?v=dep1203n';
+import { createSpeedLines } from '../engine/speedLines.js?v=dep1203n';
+import { createProgression } from './progression.js?v=dep1203n';
+import { createPowerups } from './powerups.js?v=dep1203n';
+import { playOpening } from './opening.js?v=dep1203n';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
@@ -289,22 +289,32 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
   }
 
   /** GWE-49: antes del título, la pantalla del hallazgo chileno; «Continuar» desbloquea el audio y arranca la música del menú. */
+  let titleMusicOn = false;
   function prologueCard() {
     S.mode = 'intro';
     ui.showHud(false);
     ui.showPrologue({
       onContinue: () => {
+        // GWE-53: silencio total mientras corre la apertura; la música del título parte solo al terminar/saltar.
+        music.play(null);
         unlockAudio();
-        // Apertura en video (si existe ui/video/opening.mp4); se salta con cualquier clic/tecla.
         S.mode = 'opening';
-        playOpening(() => { music.play('menu'); titleCard(); }, { isMuted });
+        titleMusicOn = false;
+        playOpening(() => titleCard(), { isMuted });
       }
     });
   }
 
+  /** Idempotente: una sola orden de música de menú por entrada al título. */
+  function startTitleMusic() {
+    if (titleMusicOn && music.desired() === 'menu') return;
+    titleMusicOn = true;
+    music.play('menu');
+  }
+
   function titleCard() {
     S.mode = 'title';
-    music.play('menu');
+    startTitleMusic();
     ui.showHud(false);
     ui.showTitle({ onPlay: howtoThenStart, onSources: () => sourcesCard(titleCard) });
   }
