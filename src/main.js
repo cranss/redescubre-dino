@@ -10,16 +10,16 @@
  *   ?tod=0..24          hora del día en la etapa 1 (reloj quieto; &cycle=1 para que avance). Sin ?tod: ciclo lento desde las 9
  */
 import * as THREE from 'three';
-import { resolveQuality, presetFor, saveQuality } from './engine/quality.js?v=dep1203l';
-import { createRenderer, addLights, createSky } from './engine/renderer.js?v=dep1203l';
-import { createFollowCamera, bindOrbit } from './engine/camera.js?v=dep1203l';
-import { createInput } from './engine/input.js?v=dep1203l';
-import { bindKitControls } from './engine/touch.js?v=dep1203l';
-import { createBlobShadows } from './engine/blobShadows.js?v=dep1203l';
-import { installAudioUnlock, setMuted, music, prefetchAudio } from './engine/audio.js?v=dep1203l';
-import { setBootProgress, hideBoot } from './engine/preload.js?v=dep1203l';
-import { createUI } from './game/ui.js?v=dep1203l';
-import { createGame } from './game/game.js?v=dep1203l';
+import { resolveQuality, presetFor, saveQuality } from './engine/quality.js?v=dep1203m';
+import { createRenderer, addLights, createSky } from './engine/renderer.js?v=dep1203m';
+import { createFollowCamera, bindOrbit } from './engine/camera.js?v=dep1203m';
+import { createInput } from './engine/input.js?v=dep1203m';
+import { bindKitControls } from './engine/touch.js?v=dep1203m';
+import { createBlobShadows } from './engine/blobShadows.js?v=dep1203m';
+import { installAudioUnlock, setMuted, music, prefetchAudio } from './engine/audio.js?v=dep1203m';
+import { setBootProgress, hideBoot } from './engine/preload.js?v=dep1203m';
+import { createUI } from './game/ui.js?v=dep1203m';
+import { createGame } from './game/game.js?v=dep1203m';
 
 const params = new URLSearchParams(location.search);
 const app = document.getElementById('app');

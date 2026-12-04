@@ -5,6 +5,7 @@
  * en seco al menú. Si ui/video/opening.mp4 no existe o no puede reproducirse, se salta en silencio.
  */
 export const OPENING_SRC = 'ui/video/opening.mp4';
+export const OPENING_POSTER = 'ui/video/opening-poster.jpg';
 
 export function playOpening(done, { src = OPENING_SRC, isMuted = () => false } = {}) {
   let finished = false;
@@ -33,6 +34,7 @@ export function playOpening(done, { src = OPENING_SRC, isMuted = () => false } =
   video.playsInline = true;
   video.setAttribute('playsinline', '');
   video.preload = 'auto';
+  video.poster = OPENING_POSTER;
   video.muted = !!isMuted();
   video.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000';
   const skip = document.createElement('button');

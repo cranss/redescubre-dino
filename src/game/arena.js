@@ -10,8 +10,8 @@
  * (pocos draw calls). `arena.minZ` limita al jugador (agua); `arena.update(t)` anima fondo.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1203l';
-import { buildLandscapeArena, SCENERY_THEMES } from './arenaScenery.js?v=dep1203l';
+import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1203m';
+import { buildLandscapeArena, SCENERY_THEMES } from './arenaScenery.js?v=dep1203m';
 
 function groundTexture(hex, rand, repeat = 6) {
   const N = 512;
