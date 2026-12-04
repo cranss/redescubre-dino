@@ -148,7 +148,7 @@
       "speed": 3.4,
       "runSpeed": 6,
       "lives": 3,
-      "evolveAt": 15,
+      "evolveAt": 1,
       "preyRespawn": 3,
       "arena": {
         "theme": "ischigualasto",
@@ -267,7 +267,7 @@
       "speed": 3.8,
       "runSpeed": 6.6,
       "lives": 3,
-      "evolveAt": 8,
+      "evolveAt": 1,
       "fly": true,
       "arena": {
         "theme": "archipelago",
@@ -405,7 +405,7 @@
       "speed": 4,
       "runSpeed": 6.8,
       "lives": 3,
-      "evolveAt": 5,
+      "evolveAt": 1,
       "fly": true,
       "arena": {
         "theme": "coast",
@@ -548,7 +548,7 @@
       "speed": 4.2,
       "runSpeed": 7,
       "lives": 3,
-      "evolveAt": 6,
+      "evolveAt": 1,
       "fly": true,
       "arena": {
         "theme": "bamboo",
