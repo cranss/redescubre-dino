@@ -17,6 +17,7 @@ import { createBoundary } from './boundary.js?v=dep1203l';
 import { createSpeedLines } from '../engine/speedLines.js?v=dep1203l';
 import { createProgression } from './progression.js?v=dep1203l';
 import { createPowerups } from './powerups.js?v=dep1203l';
+import { playOpening } from './opening.js?v=dep1203l';
 
 export function mulberry32(seed) {
   let s = seed >>> 0;
@@ -294,8 +295,9 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     ui.showPrologue({
       onContinue: () => {
         unlockAudio();
-        music.play('menu');
-        titleCard();
+        // Apertura en video (si existe ui/video/opening.mp4); se salta con cualquier clic/tecla.
+        S.mode = 'opening';
+        playOpening(() => { music.play('menu'); titleCard(); }, { isMuted });
       }
     });
   }
