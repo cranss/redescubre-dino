@@ -45,6 +45,7 @@ export function playOpening(done, { src = OPENING_SRC, isMuted = () => false } =
   wrap.append(video, skip);
 
   wrap.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopImmediatePropagation(); finish(); });
+  wrap.addEventListener('click', (e) => { e.stopImmediatePropagation(); finish(); }); // clic sintético / lector de pantalla
   addEventListener('keydown', onKey, true);
   video.addEventListener('ended', finish);
   video.addEventListener('error', finish);
