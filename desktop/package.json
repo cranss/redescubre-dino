@@ -1,0 +1,15 @@
+{
+  "name": "dinastia-redescubre",
+  "productName": "Dinastia",
+  "version": "1.0.0",
+  "description": "Dinastía — Evolución o extinción (Chile Re-Descubre). Versión de escritorio sin conexión.",
+  "main": "main.js",
+  "author": "Fabulaser",
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "electron": "45.6.1",
+    "@electron/packager": "20.3.1",
+    "esbuild": "^0.25.0"
+  }
+}

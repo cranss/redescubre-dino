@@ -1,0 +1,44 @@
+DINASTÍA — EVOLUCIÓN O EXTINCIÓN
+Concurso Chile Re-Descubre · Fabulaser
+====================================================
+
+¿QUÉ ES?
+Dinastía es un juego 3D corto sobre la evolución de los dinosaurios hasta las aves.
+Partes como un dinosaurio pequeño del Triásico: corres, comes y esquivas depredadores.
+Con 5 bocados evolucionas y saltas a la siguiente era. Son 4 etapas y al final se
+revela un dato real de la ciencia chilena: la gallina es un dinosaurio.
+Todo funciona sin conexión a internet.
+
+CÓMO ABRIRLO EN WINDOWS (recomendado)
+1. Descomprime este ZIP completo (clic derecho > "Extraer todo..."). No lo abras
+   directo desde adentro del ZIP.
+2. Entra a la carpeta "Dinastia-Windows" y haz doble clic en "Dinastia.exe".
+3. Si aparece el aviso azul "Windows protegió su PC" (SmartScreen), es normal porque
+   el programa no está firmado: haz clic en "Más información" y después en
+   "Ejecutar de todas formas".
+4. F11 (o Alt+Enter) activa o desactiva la pantalla completa. Esc sale de la
+   pantalla completa.
+
+VERSIÓN SIN CONEXIÓN EN EL NAVEGADOR (alternativa)
+Entra a la carpeta "web" y haz doble clic en "index.html". Se abre en tu navegador
+(Chrome o Edge recomendados) sin internet y sin instalar nada. Esta versión no trae
+los videos de fondo; el juego es el mismo.
+
+CONTROLES
+- Moverse: flechas o W A S D.
+- Espacio: toca para saltar o aletear; mantén para correr.
+- En pantalla táctil: joystick a la izquierda y botón de salto a la derecha.
+- Botón de pausa abajo a la izquierda. El botón de accesibilidad está arriba a la derecha.
+
+SI NO SE ABRE
+Juega en línea en https://dino.fabulaser.com/
+
+CRÉDITOS
+Investigación del Laboratorio de Ontogenia y Filogenia, Facultad de Ciencias,
+Universidad de Chile (fuente: Botelho et al., 2016, Evolution).
+Juego: Fabulaser · Modelos 3D: Tripo3D · Audio original: Fabulaser · Ilustración de
+Chilesaurus: Nobu Tamura, CC BY-SA 4.0 (Wikimedia Commons) · Reptil pequeño (modelo
+basado en foto de tuatara): Emőke Dénes, CC BY-SA 4.0 (Wikimedia Commons) · Insecto
+(foto de Carabus auratus): Didier Descouens, CC BY 4.0 · Cangrejo (foto de Carcinus
+maenas): Hans Hillewaert, CC BY-SA 4.0 · Águila serpentaria (foto de Spilornis
+cheela): Charles J. Sharp, CC BY-SA 4.0 (Wikimedia Commons).
