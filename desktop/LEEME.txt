@@ -21,8 +21,12 @@ CÓMO ABRIRLO EN WINDOWS (recomendado)
 
 VERSIÓN SIN CONEXIÓN EN EL NAVEGADOR (alternativa)
 Entra a la carpeta "web" y haz doble clic en "index.html". Se abre en tu navegador
-(Chrome o Edge recomendados) sin internet y sin instalar nada. Esta versión no trae
-los videos de fondo; el juego es el mismo.
+(Chrome o Edge recomendados) sin internet y sin instalar nada. Incluye el video de
+apertura (se puede saltar con "Saltar", un clic o una tecla).
+
+VIDEO DE LA OBRA
+"Dinastia-video-1min.mp4" (en esta misma carpeta) es el video de 1 minuto de la obra.
+Se abre con doble clic en cualquier reproductor de video.
 
 CONTROLES
 - Moverse: flechas o W A S D.
