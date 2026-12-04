@@ -98,7 +98,11 @@ function createWindow() {
         log.push('[screen-1] ' + await js('document.body.dataset.screen'));
         await shot('smoke-1-intro.png');
         await js(`(document.querySelector('[data-act="intro-continue"]')||{click(){}}).click(); true`);
-        await new Promise((r) => setTimeout(r, 2500));
+        await new Promise((r) => setTimeout(r, 3500));
+        const op = await js(`(()=>{const v=[...document.querySelectorAll('video')].find(v=>/opening/.test(v.currentSrc||v.src));return v?JSON.stringify({t:v.currentTime,paused:v.paused,muted:v.muted,skip:!!document.querySelector('.opening__skip')}):'none'})()`);
+        log.push('[opening] ' + op);
+        if (op !== 'none') { await shot('smoke-2a-opening.png'); await js(`(document.querySelector('.opening__skip')||{click(){}}).click(); true`); }
+        await new Promise((r) => setTimeout(r, 2000));
         log.push('[screen-2] ' + await js('document.body.dataset.screen'));
         await shot('smoke-2-title.png');
         await js(`window.__dino.skipToStage(0); window.__dino.setDemo(true); true`);

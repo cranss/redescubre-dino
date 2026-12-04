@@ -4,7 +4,7 @@
 # Salida: $OUT (por defecto /workspace/dino-desktop/out)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-REPO="$(cd "$HERE/.." && pwd)"
+REPO="${REPO:-$(cd "$HERE/.." && pwd)}"
 WORK="${WORK:-/workspace/dino-desktop}"
 OUT="${OUT:-$WORK/out}"
 STAGE="$WORK/stage/app"
