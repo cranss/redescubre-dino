@@ -12,7 +12,7 @@
  *               sendero, bosque alrededor y una poza al fondo.
  */
 import * as THREE from 'three';
-import { createNoise2D, fbm2 } from '../../engine/noise.js?v=dep1203j';
+import { createNoise2D, fbm2 } from '../../engine/noise.js?v=dep1203k';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;

@@ -7,10 +7,10 @@
  * animación procedural de siempre.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1203j';
+import { mergeGeometries } from '../../vendor/jsm/utils/BufferGeometryUtils.js?v=dep1203k';
 import { GLTFLoader } from '../../vendor/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/jsm/libs/meshopt_decoder.module.js';
-import { clone as cloneSkinned } from '../../vendor/jsm/utils/SkeletonUtils.js?v=dep1203j';
+import { clone as cloneSkinned } from '../../vendor/jsm/utils/SkeletonUtils.js?v=dep1203k';
 
 const geoCache = new Map();
 const matCache = new Map();
