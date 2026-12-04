@@ -148,7 +148,8 @@
       "speed": 3.4,
       "runSpeed": 6,
       "lives": 3,
-      "evolveAt": 12,
+      "evolveAt": 15,
+      "preyRespawn": 3,
       "arena": {
         "theme": "ischigualasto",
         "radius": 30,

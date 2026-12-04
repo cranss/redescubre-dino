@@ -36,6 +36,9 @@ const BODY_R = 0.42; // radio de colisión por unidad de escala
 const EVOLVE_S = 1.6;
 const CARD_LOCK = 3000; // ui-guidelines: «Continuar» disponible tras 3 s
 
+/** GWE-50 (Cranss t964u): cámara ~35 % más cerca del jugador en todas las etapas (distancia ×0,65). */
+const CAM_CLOSE = 0.65;
+
 export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, input, getPreset, opts = {} }) {
   const rand = mulberry32(opts.seed ?? 20261205);
   const stages = (data.stages || []).slice(0, 4);
@@ -200,7 +203,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     S.airborne = false; S.flapVy = 0; S.flapBoost = 0; S.flapCD = 0; S.flapT = 0;
     S.escapeLeft = 0; S.meteorClock = 0; S.eats = 0;
     ui.setStage({ ...st, n: i + 1 }, stages.length);
-    cam.setZoom(0.75 + st.scale * 0.45);
+    cam.setZoom((0.75 + st.scale * 0.45) * CAM_CLOSE);
     cam.snap(S.player.mesh.position);
     lights.follow(S.player.mesh.position);
     music.setStage(i);
@@ -712,7 +715,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
         animateCreature(a.c, S.t, sp / 3, a.phase, 0, dt);
       } else animateCreature(a.c, S.t, 0, a.phase, 0, dt);
       if (S.mode === 'play' && S.phase === 'forage' && d < (a.radius + S.player.radius) * 0.95) {
-        a.dead = true; a.mesh.visible = false; a.respawn = 1.8;
+        a.dead = true; a.mesh.visible = false; a.respawn = S.stage.preyRespawn ?? 1.8; // GWE-50: etapa 1 usa 3 s (stages.json)
         const pts = (a.def.points || 1) * 10;
         S.stagePoints += a.def.points || 1; S.score += pts;
         sfx.eat(); // solo «chomp»: se quitó el «om-nom-nom» (GWE-49, Cranss t962u)
@@ -919,7 +922,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     np.mesh.position.copy(pos); np.mesh.rotation.y = rot;
     S.player = np;
     S.stats = { speed: node.body.speed, runSpeed: node.body.runSpeed };
-    cam.setZoom(0.75 + node.body.scale * 0.45);
+    cam.setZoom((0.75 + node.body.scale * 0.45) * CAM_CLOSE);
     S.altSwapped = true;
     sfx.roarBig?.();
   }
