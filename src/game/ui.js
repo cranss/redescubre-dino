@@ -470,7 +470,7 @@ export function createUI(root, data = {}) {
         <div class="howto-row"><span class="howto-acts"><button class="rbtn rbtn--pause" type="button" tabindex="-1" style="background:var(--orange);--pause:56px" aria-hidden="true">${I.jump}</button><button class="rbtn rbtn--pause" type="button" tabindex="-1" style="background:var(--orange);--pause:56px" aria-hidden="true">${I.flap}</button></span><span>${esc(howCopy.jump || 'Salta o aletea')}</span></div>
         <div class="howto-row kbd-row"><span><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> ${esc(howCopy.keys || 'Flechas o WASD')}</span><span><kbd>${esc(howCopy.space || 'Espacio')}</kbd></span></div>
         <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(howCopy.go || '¡Vamos!')}</button>
-      `, { lock: 800, bg: 'bg-s1' });
+      `, { lock: 0, bg: 'bg-s1' });
     },
 
     showStageCard(opts, cb) {
@@ -503,7 +503,7 @@ export function createUI(root, data = {}) {
           <button class="btn btn--primary btn--block cont" type="button" data-act="continue">${esc(opts.button || copy.continue || 'Continuar')}</button>
         </div>
         ${castHtml}
-      `, { lock: opts.lock ?? 3000, bg });
+      `, { lock: opts.lock ?? 0, bg });
     },
 
     showBridge(opts, cb) {
@@ -515,7 +515,7 @@ export function createUI(root, data = {}) {
         </div>
       `);
       screen.style.background = '#0B3B4A';
-      openLock(opts.lock ?? 2000, screen);
+      openLock(opts.lock ?? 0, screen);
       // auto-advance after lock on demo; click also works (no once: un clic durante el candado no debe consumir el listener)
       const onBridge = () => { if (api.close()) screen.removeEventListener('click', onBridge); };
       screen.addEventListener('click', onBridge);
@@ -589,7 +589,7 @@ export function createUI(root, data = {}) {
           <button class="btn btn--primary" type="button" data-act="sources">${I.book}${esc(dCopy.seeSources || 'Ver fuentes')}</button>
           <button class="btn" type="button" data-act="again">${I.refresh}${esc(dCopy.again || 'Jugar de nuevo')}</button>
         </div>
-      `, { lock: opts.lock ?? 2000, bg: 'bg-final dato-bg', dimStyle: 'background:rgba(11,59,74,.35);backdrop-filter:none' });
+      `, { lock: opts.lock ?? 0, bg: 'bg-final dato-bg', dimStyle: 'background:rgba(11,59,74,.35);backdrop-filter:none' });
       card.querySelector('[data-act="sources"]').addEventListener('click', () => { if (isLocked()) { nudgeLocked(); return; } const fn = onClose; onClose = null; fn?.('sources'); });
       card.querySelector('[data-act="again"]').addEventListener('click', () => { if (isLocked()) { nudgeLocked(); return; } const fn = opts.onAgain; onClose = null; hideModals(); fn?.(); });
     },
@@ -663,7 +663,7 @@ export function createUI(root, data = {}) {
             ${opts.sources ? `<div class="card__foot"><span class="chip-source">${I.check}${esc(Array.isArray(opts.sources) ? opts.sources.join(' · ') : opts.sources)}</span></div>` : ''}
             <button class="btn btn--primary btn--block" type="button" data-act="continue">${esc(opts.button || copy.continue || 'Continuar')}</button>
           </div>
-        `, { lock: opts.lock ?? 3000, bg: opts.bg || '' });
+        `, { lock: opts.lock ?? 0, bg: opts.bg || '' });
         return;
       }
       return api.showStageCard(opts, cb);

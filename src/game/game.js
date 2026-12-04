@@ -1,6 +1,6 @@
 /**
  * Bucle del juego. Todo sale de data/stages.json (4 etapas + final):
- *   etapa forage  → come presas (puntos), esquiva amenazas; con `evolveAt` puntos evolucionas.
+ *   etapa forage  → come presas, esquiva amenazas; con `evolveAt` bocados (comidas, no puntos) evolucionas.
  *   stage.escape  → tras la meta, fase de escape (asteroide K-Pg): cielo naranja, ceniza, impactos.
  *   threats[].behavior: 'chase' | 'lurker' (golpea desde el agua) | 'swoop' (pica desde el aire).
  *   ending        → fanfarria → silencio → gallina → dato real → créditos.
@@ -34,7 +34,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const BACK = new THREE.Vector3();
 const BODY_R = 0.42; // radio de colisión por unidad de escala
 const EVOLVE_S = 1.6;
-const CARD_LOCK = 3000; // ui-guidelines: «Continuar» disponible tras 3 s
+const CARD_LOCK = 0; // GWE-51: sin cuenta regresiva; se puede continuar al tiro
 
 /** GWE-50 (Cranss t964u): cámara ~35 % más cerca del jugador en todas las etapas (distancia ×0,65). */
 const CAM_CLOSE = 0.65;
@@ -121,6 +121,21 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     }
     return out;
   };
+  /** Presas cerca del jugador (anillo ~2–10 m) para no tener que ir a buscarlas. Amenazas siguen usando randomSpot. */
+  const placePreyNear = (out, minD = 2, maxD = 10) => {
+    const R = S.arena.radius - 1.5;
+    const pp = S.player?.mesh.position;
+    const ox = pp ? pp.x : 0, oz = pp ? pp.z : 0;
+    for (let k = 0; k < 24; k++) {
+      const t = rand() * Math.PI * 2;
+      const r = minD + Math.sqrt(rand()) * (maxD - minD);
+      out.set(ox + Math.cos(t) * r, 0, oz + Math.sin(t) * r);
+      if (out.length() > R) out.setLength(R);
+      if (out.z < minZ() + 1) continue;
+      if (!pp || out.distanceTo(pp) >= minD * 0.75) break;
+    }
+    return out;
+  };
   const colorOf = (hex, c) => c.set(hex);
 
   /**
@@ -183,7 +198,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     snapToGround();
     for (const p of st.prey || []) for (let k = 0; k < (p.count || 0); k++) {
       const a = actor(p, p.scale, { def: p });
-      randomSpot(a.mesh.position, 4); a.target.copy(a.mesh.position);
+      placePreyNear(a.mesh.position); a.target.copy(a.mesh.position);
       S.prey.push(a);
     }
     for (const p of st.threats || []) for (let k = 0; k < (p.count || 0); k++) {
@@ -241,7 +256,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       lock: CARD_LOCK
     }, () => { stageReady.then(() => { S.mode = 'play'; ui.showHud(true); }); });
     if (st.bridge) {
-      ui.showBridge({ text: st.bridge, lock: 2000 }, showCard);
+      ui.showBridge({ text: st.bridge, lock: CARD_LOCK }, showCard);
     } else showCard();
   }
 
@@ -700,7 +715,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     for (const a of S.prey) {
       if (a.dead) {
         a.respawn -= dt;
-        if (a.respawn <= 0) { a.dead = false; a.mesh.visible = true; randomSpot(a.mesh.position, 7); a.target.copy(a.mesh.position); }
+        if (a.respawn <= 0) { a.dead = false; a.mesh.visible = true; placePreyNear(a.mesh.position); a.target.copy(a.mesh.position); }
         continue;
       }
       const d = a.mesh.position.distanceTo(pp);
@@ -726,7 +741,7 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
           ui.floatPoints((v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight, `+${pts}`);
         }
         if (S.stageIndex === stages.length - 1 && S.eats % 3 === 0) sfx.cluck();
-        if (S.stagePoints >= S.stage.evolveAt) reachedGoal();
+        if (S.eats >= (S.stage.evolveAt || 5)) reachedGoal();
       }
     }
   }
@@ -1032,8 +1047,8 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
       const esc = S.phase === 'escape';
       const broke = S.stagePoints <= 0.001;
       ui.update({
-        label: esc ? `${(S.esc || S.stage.escape)?.label || '¡Aguanta! '}${Math.max(0, Math.ceil(S.escapeLeft))} s` : `Presas ${Math.floor(S.stagePoints + 1e-6)} / ${S.stage.evolveAt}`,
-        progress: esc ? 1 - S.escapeLeft / S.escapeTotal : S.stagePoints / S.stage.evolveAt,
+        label: esc ? `${(S.esc || S.stage.escape)?.label || '¡Aguanta! '}${Math.max(0, Math.ceil(S.escapeLeft))} s` : `Presas ${S.eats} / ${S.stage.evolveAt}`,
+        progress: esc ? 1 - S.escapeLeft / S.escapeTotal : S.eats / S.stage.evolveAt,
         lives: S.lives, maxLives: S.maxLives, score: S.score, time: S.time,
         timer: esc ? S.escapeLeft : false,
         impulse: { cd: S.impulseCD, total: MV.brokeCooldown, broke, bursting: S.bursting, pulse: S.cdPulse > 0 }
@@ -1068,8 +1083,8 @@ export function createGame({ data, scene, camera, cam, lights, sky, blob, ui, in
     title() { titleCard(); },
     skipToStage(i) { ui.close(true); S.score = 0; loadStage(Math.max(0, Math.min(stages.length - 1, i))); S.mode = 'play'; ui.showHud(true); },
     showIntro(i) { openStage(i); },
-    addPoints(n) { S.stagePoints += n; if (S.stagePoints >= S.stage.evolveAt) reachedGoal(); },
-    forceEvolve() { if (S.stage) { S.stagePoints = S.stage.evolveAt; reachedGoal(); } },
+    addPoints(n) { S.stagePoints += n; },
+    forceEvolve() { if (S.stage) { S.eats = S.stage.evolveAt || 5; reachedGoal(); } },
     forceEscape() { if (S.stage?.escape && S.mode === 'play') startEscape(); },
     ending() { endingCheer(); },
     final() { ui.showHud(false); ui.showFinal({ line1: (data.ending||{}).cheer?.text, line2: (data.ending||{}).reveal?.text, cluck: (data.ending||{}).reveal?.cluck, onAgain: restartRun }, (next) => { if (next === 'fact' || next == null) endingFact(); }); },
